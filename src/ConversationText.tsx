@@ -1,4 +1,4 @@
-import Markdown from '@splunk/react-ui/Markdown';
+import { Markdown } from './splunkUi';
 
 /** Model text can format prose, but cannot load images or create navigation. */
 export default function ConversationText({ text }: { text: string }) {

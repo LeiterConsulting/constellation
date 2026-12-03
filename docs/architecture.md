@@ -53,11 +53,15 @@ Main and control handlers use only the caller's session. Two separate handlers r
 
 The OpenAI handler derives the owner/credential path from the verified caller, restricts an empty placeholder before first key write and never returns a saved key. Shared AITK pins a protected modern connection/namespace and allowed author roles, rejects ambiguous legacy resolution and unsafe backing writers, accepts bounded text only and returns only a completion.
 
+The OpenAI worker reads its certificate trust mode from an administrator-owned Splunk app configuration. The optional mode loads a PEM CA bundle from one fixed search-head path. Settings changes use the administrator's session and native configuration ACL. The key-free connection test runs in the OpenAI worker, using the selected trust and the same fixed OpenAI origin as normal requests.
+
 Actual indexed-data searches, draft storage and native saves retain caller authority. No author role is automatically granted. See [security](../SECURITY.md) and [AITK setup](aitk-setup.md).
 
 The optional MCP pilot reuses the caller-scoped authoring service. Its authoring mode verifies the configured model and provider origin against administrator settings before inference. It checks the requested page and panel coverage after the standard search and Studio checks and confirms owner-private readback of both saved artifacts. [MCP pilot runbook](integrations/mcp-dashboard-pilot.md)
 
 The optional MCP inspection endpoint uses the same verified caller and bounded source profiler. It returns sample coverage for the selected source without calling a provider or opening the creation ledger. Discovery can display the sample while the user reviews the plan. Create repeats source inspection and validates under the caller's current permissions. [MCP inspection contract](integrations/mcp-dashboard-contract.md#optional-source-inspection)
+
+Splunk Enterprise calls the 1.1.1 registration endpoint during app reload. It uses the forwarded Splunk session and the documented MCP management API to create only missing definitions from the packaged manifest. Existing entries and enablement are kept. The registration endpoint requires MCP administration authority and uses fixed application scope and tool metadata. [MCP registration runbook](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools)
 
 ## Persistence and recovery
 

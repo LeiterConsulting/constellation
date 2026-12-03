@@ -1,10 +1,10 @@
 # Discovery Tool handoff for Constellation dashboard creation
 
-Integration guidance for the Constellation 1.1.0 MCP pilot
+Integration guidance for the Constellation 1.1.x MCP pilot
 
 A user can ask Discovery to create a Dashboard Studio dashboard from the current conversation or a report they can open. Build one bounded dashboard brief, submit it through the user's assigned Splunk MCP connection, and display the resulting private **Open dashboard** and **Edit in Constellation** actions.
 
-The [shared contract](mcp-dashboard-contract.md) defines Create, Status, optional Inspect, input limits, and receipt states. The [Constellation design](constellation-mcp-design.md) covers the server implementation. The [lab pilot runbook](mcp-dashboard-pilot.md) covers registration and test modes. See the [release evidence](../validation.md#110-build-71) for the current qualification.
+The [shared contract](mcp-dashboard-contract.md) defines Create, Status, optional Inspect, input limits, and receipt states. The [Constellation design](constellation-mcp-design.md) covers the server implementation. The [lab pilot runbook](mcp-dashboard-pilot.md) covers registration and test modes. See the [capabilities chart](../../README.md#capabilities-by-version) for release combinations and evidence.
 
 ## Historical integration points in Discovery 2.2.2
 

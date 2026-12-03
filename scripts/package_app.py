@@ -37,7 +37,7 @@ registration_data = registration_text.encode()
 for path in sorted(source.rglob('*')):
     if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc':
         relative = path.relative_to(source).as_posix()
-        # Register with the management API so App Manager does not replace existing schemas.
+        # The reload handler creates missing entries from the packaged API payload.
         if relative in DECLARATIONS:
             continue
         data = path.read_bytes()
@@ -48,6 +48,7 @@ for path in sorted(source.rglob('*')):
         if issues:
             raise SystemExit('Refusing to package ' + name + ': ' + ', '.join(issues))
         files['constellation/' + relative] = data
+files['constellation/bin/contracts/mcp_registration.json'] = registration_data
 for path in sorted(dist.rglob('*')):
     if path.is_file() and path.name != 'index.html' and '.vite' not in path.relative_to(dist).parts: files['constellation/appserver/static/' + str(path.relative_to(dist))] = path.read_bytes()
 # Splunk Web can retain its static cache key across an app update. Give each
@@ -85,11 +86,14 @@ if handler_path in files:
         private_module = 'openai_private_handler_' + handler_id
         files['constellation/bin/' + private_module + '.py'] = files.pop(private_path)
         files[restmap_path] = files[restmap_path].replace(b'openai_private_handler.py', (private_module + '.py').encode()).replace(b'openai_private_handler.', (private_module + '.').encode())
-    pilot_path = 'constellation/bin/mcp_pilot_handler.py'
-    if pilot_path in files:
-        pilot_module = 'mcp_pilot_handler_' + handler_id
-        files['constellation/bin/' + pilot_module + '.py'] = files.pop(pilot_path)
-        files[restmap_path] = files[restmap_path].replace(b'mcp_pilot_handler.py', (pilot_module + '.py').encode()).replace(b'mcp_pilot_handler.', (pilot_module + '.').encode())
+    for handler in ('mcp_pilot_handler', 'mcp_registration_handler'):
+        handler_file = f'constellation/bin/{handler}.py'
+        if handler_file in files:
+            module = f'{handler}_{handler_id}'
+            files[f'constellation/bin/{module}.py'] = files.pop(handler_file)
+            files[restmap_path] = files[restmap_path].replace(
+                f'{handler}.py'.encode(), f'{module}.py'.encode(),
+            ).replace(f'{handler}.'.encode(), f'{module}.'.encode())
 files['constellation/default/data/ui/views/renderer_baseline.xml'] = xml.encode()
 for package in ['dashboard-core','dashboard-presets','dashboard-context','dashboard-state','dashboard-layouts','dashboard-inputs','datasources','react-ui','themes','react-icons','splunk-utils']:
     license_file = ROOT / 'node_modules' / '@splunk' / package / 'LICENSE'

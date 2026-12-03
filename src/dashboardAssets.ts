@@ -1,8 +1,8 @@
 import { createFetchInit } from '@splunk/splunk-utils/fetch';
 import { createRESTURL } from '@splunk/splunk-utils/url';
-import ImageRegistry from '@splunk/visualization-context/ImageRegistry';
-import IconRegistry from '@splunk/visualization-context/IconRegistry';
-import Provider from '@splunk/visualization-context/Provider';
+import ImageRegistryModule from '@splunk/visualization-context/ImageRegistry';
+import IconRegistryModule from '@splunk/visualization-context/IconRegistry';
+import ProviderModule from '@splunk/visualization-context/Provider';
 import { fetchWithDeadline } from './requestTimeout';
 import { recoverRead } from './restDelivery';
 import { isSplunk } from './api';
@@ -10,6 +10,12 @@ import { validateDefinition, type StudioDefinition } from './document';
 
 import { assetType } from './mediaReferences';
 import { svgDataUri, svgAreaIds, validateAssetData } from './svgAssets';
+import { splunkDefault } from './splunkDefault';
+
+const IconRegistry = splunkDefault(IconRegistryModule);
+const ImageRegistry = splunkDefault(ImageRegistryModule);
+const Provider = splunkDefault(ProviderModule);
+
 export { hasSharedImages, previewImage } from './mediaReferences';
 export type AssetKind = 'image' | 'icon';
 const collection = (kind: AssetKind) => kind === 'icon' ? 'splunk-dashboard-icons' : 'splunk-dashboard-images';

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 — December 3, 2026
+
+- Add administrator-controlled certificate trust for direct OpenAI on a search head. Choose server defaults or a managed PEM CA bundle, and test the route with a key-free request before saving. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust)
+
+## 1.1.1 — December 3, 2026
+
+- Register missing Constellation tools automatically during Splunk Enterprise app installation or upgrade when Splunk MCP Server is ready.
+- Preserve existing definitions and enablement. Administrators continue to choose which tools to enable and which users can author dashboards.
+- Document the Splunk Enterprise, MCP Server, and Discovery Tool versions used to verify each capability. [Capabilities chart](README.md#capabilities-by-version)
+- Keep the registration JSON for deployments that need to retry registration. [Administrator runbook](docs/integrations/mcp-dashboard-pilot.md#register-the-mcp-tools)
+
 ## 1.1.0 — November 23, 2026
 
 - Release the Constellation workspace with the opt-in Discovery dashboard pilot. The three MCP tools cover source inspection, creation, and receipt lookup.

@@ -1,5 +1,4 @@
-import CollapsiblePanel from '@splunk/react-ui/CollapsiblePanel';
-import Message from '@splunk/react-ui/Message';
+import { CollapsiblePanel, Message } from './splunkUi';
 import type { ModelReadinessReport } from './api';
 import { Muted } from './styles';
 

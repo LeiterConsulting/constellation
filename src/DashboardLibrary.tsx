@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Message from '@splunk/react-ui/Message';
-import Modal from '@splunk/react-ui/Modal';
-import Text from '@splunk/react-ui/Text';
-import Link from '@splunk/react-ui/Link';
+import { Button, ControlGroup, Link, Message, Modal, Text } from './splunkUi';
 import { isSplunk, listDashboards, providerRequest } from './api';
 import { openDraft, type DraftList, type DraftRecord, type DraftSummary } from './drafts';
 import { Actions, LibraryRow, Muted } from './styles';

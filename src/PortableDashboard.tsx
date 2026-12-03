@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import Message from '@splunk/react-ui/Message';
-import Modal from '@splunk/react-ui/Modal';
-import Switch from '@splunk/react-ui/Switch';
+import { Button, Message, Modal, Switch } from './splunkUi';
 import { checkDependencies, type DependencyCheck } from './dashboardDependencies';
 import type { StudioDefinition } from './document';
 import { exportPortable, importPortable, type PortableDashboard as PortableFile } from './portableAssets';

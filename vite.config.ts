@@ -5,6 +5,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     manifest: true,
-    rollupOptions: { output: { entryFileNames: 'constellation-[hash].js', assetFileNames: '[name]-[hash][extname]' } },
+    // Keep the browser targets used by Vite 7.
+    target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+    rolldownOptions: {
+      output: { entryFileNames: 'constellation-[hash].js', assetFileNames: '[name]-[hash][extname]' },
+    },
   },
 });

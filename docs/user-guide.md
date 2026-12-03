@@ -1,6 +1,6 @@
 # Constellation user guide
 
-Create a dashboard from a question and Splunk data, refine it through chat, and save a native Dashboard Studio copy. **Constellation 1.1.0** also includes an administrator-enabled pilot for creating dashboards from Splunk Discovery Tool.
+Create a dashboard from a question and Splunk data, refine it through chat, and save a native Dashboard Studio copy. **Constellation 1.1.2** also includes an administrator-enabled pilot for creating dashboards from Splunk Discovery Tool.
 
 **Before you begin:** Constellation must be installed in Splunk, your account must be able to search the chosen data, and a provider must be configured. If **Settings** or **Test model** needs attention, follow [provider setup](providers.md) or ask your administrator.
 
@@ -126,6 +126,8 @@ If Constellation asks you to change the source, range, or panels, review the rev
 Open **Activity** for the completed checks and use **Stop** to discard late app edits. Upstream inference may still finish and incur charges. Refresh does not replay an interrupted request.
 
 If original response delivery is lost, Constellation can recover the same validated reply in the original session on the same search head. It does not repeat inference to recover it.
+
+If direct OpenAI reports a certificate verification error, ask your Splunk administrator to check the search head’s trust settings. After it passes **Test connection**, use your saved OpenAI connection to run **Test model**. [OpenAI certificate trust](providers.md#openai-certificate-trust)
 
 For no rows, unsupported files, permission failures, partial results or save conflicts, use [troubleshooting](troubleshooting.md). Keep the original request and accepted draft; do not share credentials, indexed rows or private files in a bug report.
 

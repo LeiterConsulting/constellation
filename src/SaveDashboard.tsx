@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Link from '@splunk/react-ui/Link';
-import Message from '@splunk/react-ui/Message';
-import Modal from '@splunk/react-ui/Modal';
-import Select from '@splunk/react-ui/Select';
+import { Button, ControlGroup, Link, Message, Modal, Select } from './splunkUi';
 import { listDestinationApps, saveCopy } from './api';
 import type { StudioDefinition } from './document';
 import { hasSharedImages } from './dashboardAssets';

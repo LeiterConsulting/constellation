@@ -2,9 +2,9 @@
 
 Create and edit **Splunk Dashboard Studio** dashboards through a conversation beside a live canvas. Choose data your Splunk account can search, refine a selected chart or input, and save a normal native Studio dashboard.
 
-**Version 1.1.0** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.0) · [User guide](docs/user-guide.md) · [Release evidence](docs/validation.md#110-build-71)
+**Version 1.1.2** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.2) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#112-build-73)
 
-Version 1.1.0 adds an opt-in Enterprise pilot for creating dashboards from Splunk Discovery Tool. The Constellation workspace is ready to use independently. [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
+Version 1.1.2 lets administrators configure and test an approved CA bundle for direct OpenAI connections. The installer also registers missing Discovery pilot tools when Splunk MCP Server is ready. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust) · [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
 
 ## Start here
 
@@ -41,24 +41,34 @@ In a Discovery chat or report, browse data on the connected Splunk instance, rev
 | `constellation_create_dashboard` | Rechecks the reviewed source, validates generated searches and Studio bindings, and saves both private artifacts. |
 | `constellation_get_creation_status` | Looks up the caller's request and recovers verified links after a delayed or interrupted response. |
 
-An administrator enables the integration, chooses an approved authoring connection and grants access to pilot authors. New installs use the separate MCP registration JSON. Existing compatible tool registrations can be reused. Source coverage describes sampled output rows, and Create runs fresh checks against the current data. [Administrator runbook](docs/integrations/mcp-dashboard-pilot.md) · [Tool contract](docs/integrations/mcp-dashboard-contract.md)
+An administrator enables the integration, chooses an approved authoring connection and grants access to pilot authors. The installer registers missing tools when Splunk MCP Server is installed and ready. The companion registration JSON remains available for manual setup. New catalog entries start disabled. Source coverage describes sampled output rows, and Create runs fresh checks against the current data. [Administrator runbook](docs/integrations/mcp-dashboard-pilot.md) · [Tool contract](docs/integrations/mcp-dashboard-contract.md)
 
 ## Downloads
 
 | File | Purpose |
 | --- | --- |
-| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0.tar.gz) | Install or update through Splunk app management. |
-| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
-| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0-mcp-registration.json) | Register missing tools for the optional MCP pilot. |
-| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0-user-guide.md) | Standalone guide text. The bundle includes its local images. |
-| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0-user-guide.pdf) | Illustrated guide for reading or printing. |
-| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/LICENSE) | First-party license accompanying the app and documentation. |
-| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/constellation-1.1.0-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
-| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.0/SHA256SUMS) | Verify every release download. |
+| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2.tar.gz) | Install or update through Splunk app management. |
+| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
+| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
+| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.md) | Standalone guide text. The bundle includes its local images. |
+| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.pdf) | Illustrated guide for reading or printing. |
+| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/LICENSE) | First-party license accompanying the app and documentation. |
+| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
+| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/SHA256SUMS) | Verify every release download. |
 
-## Supported scope
+## Capabilities by version
 
-The supported workspace profile is a **single Linux Splunk Enterprise search head**. Earlier workspace qualification covered Enterprise **10.2.8 / Studio 1.23.12** and **10.4.4 / Studio 1.26.6** with direct OpenAI, Ollama, and AITK 6.1/6.2. The MCP pilot has its own test scope on Enterprise 10.4.4 with MCP Server 1.2.1. [Release evidence](docs/validation.md)
+The workspace runs on a single Linux Splunk Enterprise search head. Use the chart to see which versions you need for each workflow and how far each combination was tested.
+
+| Constellation | Splunk Enterprise | Splunk MCP Server | Splunk Discovery Tool | Workflow and evidence |
+| --- | --- | --- | --- | --- |
+| **1.1.2** workspace | **10.2.8** (Studio 1.23.12) or **10.4.4** (Studio 1.26.6) | Not required | Not required | Create and edit dashboards, preview searches, reopen drafts, and save native Studio copies with OpenAI, Ollama, or approved AITK. Workspace flows were tested on earlier Constellation releases. [Workspace evidence](docs/validation.md#102--october-30-2026) |
+| **1.1.2** OpenAI certificate trust | **10.2.1** and **10.4.4** (Docker) | Not required | Not required | Configure a managed CA and test certificate trust without an API key. Model discovery and the structured model test passed in the 10.2.1 browser session. [OpenAI evidence](docs/validation.md#112-build-73) |
+| **1.1.1** automatic registration | **10.4.4** | **2.0.0** | Not used | A clean Docker install registered Create, Status, and Inspect with their expected argument mappings. All three started disabled. [Install evidence](docs/validation.md#111-build-72) |
+| **1.1.1** upgrade | **10.6.1** (Docker image, patch 1) | **2.0.0** | Not used | Upgrade added missing tools and preserved existing entries and enabled states. A live MCP client listed and called Status with the pilot off. [Upgrade evidence](docs/validation.md#111-build-72) |
+| **1.1.0** Discovery pilot | **10.4.4** | **1.2.1** | **[3.0.0](https://github.com/LeiterConsulting/splunk-discovery-tool/releases/tag/v3.0.0)** | Review a plan from Chat or a Report, inspect its source, create a private Studio dashboard and editable draft, and recover both links through Status. Full Chat and Report creation was exercised on preview.2 with Discovery v3. On 1.1.0, Discovery exercised Status and Inspect, and the saved dashboards were read back. Fresh installs use manual registration. [Pilot evidence](docs/validation.md#110-build-71) |
+
+For Discovery authoring, enable the tools and configure the pilot, an approved provider, and the intended Splunk user. Registration and Status were verified on 1.1.1. The recorded full Discovery Chat and Report walkthrough used 1.1.0 preview.2. [Setup guide](docs/integrations/mcp-dashboard-pilot.md#install-and-test)
 
 Previews run a guarded read-only search subset as the current user, within fixed time and result limits. Partial or stale snapshots are labelled. Native saved dashboards retain normal Splunk execution and permissions. See the [support contract](docs/studio-support.md) for native coverage and deployment limits.
 

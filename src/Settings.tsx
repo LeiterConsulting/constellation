@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ComboBox from '@splunk/react-ui/ComboBox';
-import Select from '@splunk/react-ui/Select';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Text from '@splunk/react-ui/Text';
-import Modal from '@splunk/react-ui/Modal';
-import Message from '@splunk/react-ui/Message';
+import { Button, ComboBox, ControlGroup, Message, Modal, Select, Text } from './splunkUi';
 import { providerRequest, secureSettingsOrigin, type ProviderSettings, type ProviderName, type ModelReadinessReport } from './api';
 import ModelReadiness from './ModelReadiness';
 import AitkSetupGuide from './AitkSetupGuide';
+import OpenAITrustSettings from './OpenAITrustSettings';
 import { Actions, Muted } from './styles';
 
 interface Props { onClose: () => void; onSaved: (settings: ProviderSettings) => void; returnFocus: React.RefObject<HTMLElement | null>; }
@@ -102,6 +97,12 @@ export default function Settings({ onClose, onSaved, returnFocus }: Props) {
       <Muted>Testing sends a small request and may incur provider charges. Chat sends dashboard configuration, recent conversation, index metadata, and supported attachments you send. Search result rows stay in Splunk and your browser.</Muted>
       {provider === 'aitk' ? <Muted>Text only on this route. Prompts use synthetic AITK search jobs and follow Splunk’s search retention.</Muted> : provider === 'ollama' ? <Muted>Images require advertised vision capability. PDFs are blocked on this route.</Muted> : null}
       <Message type={error ? 'error' : 'info'}><span role="status">{loading ? 'Loading connection…' : busy ? 'Working…' : status}</span></Message>
+      {provider === 'openai' && loaded ? <OpenAITrustSettings disabled={busy || loading} onSaved={() => {
+        setModels([]);
+        setReadiness(null);
+        setError(false);
+        setStatus('OpenAI trust settings saved. Load models or test the configured model.');
+      }}/> : null}
       {provider === 'aitk' ? <AitkSetupGuide connection={connection}/> : null}
       {readiness && !busy ? <ModelReadiness report={readiness}/> : null}
     </Modal.Body>

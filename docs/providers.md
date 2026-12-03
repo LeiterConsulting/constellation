@@ -23,6 +23,14 @@ The key is stored encrypted with owner-restricted permissions. Ordinary authors 
 
 A model appearing in inventory does not prove structured authoring or file support. If a test reports authentication, rate/quota or model-access trouble, correct the connection in Settings before retrying the dashboard request. Do not paste keys into chat, search text, an environment file or an issue.
 
+### OpenAI certificate trust
+
+Constellation verifies the certificate and hostname for direct OpenAI traffic. If your outbound HTTPS gateway presents a certificate from an organization-approved CA, provision the trusted PEM CA bundle at `$SPLUNK_HOME/etc/auth/constellation-openai-ca.pem` on the search head. Give the Splunk service read access and manage the bundle through your normal certificate deployment process. For Docker, persist the bundle with the search head's configuration or mount it at that path.
+
+As a Splunk administrator, open **Settings → OpenAI certificate trust** and select **Managed CA bundle**. Choose **Test connection** to make a key-free request to `api.openai.com` using the selected trust. Choose **Save trust settings** to apply it to direct OpenAI connections on this search head, then run **Load models** or **Test model** with your saved connection.
+
+Choose **Server defaults** to use the worker's configured environment trust, including an existing `SSL_CERT_FILE` override. The managed bundle supplies the CA list for this route. Include the approved roots needed for the route, including public roots if it can also connect directly. The setting applies to newly started OpenAI requests after saving.
+
 ## Ollama
 
 1. Make the intended server/model available to the Splunk host through your normal administration process.

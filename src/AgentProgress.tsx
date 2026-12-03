@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
+import { Button } from './splunkUi';
 import { progressLabel, type RunProgress } from './authoringRun';
 import { Actions, ProgressStatus } from './styles';
 

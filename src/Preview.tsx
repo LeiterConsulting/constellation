@@ -1,7 +1,7 @@
 import { Component, memo, useLayoutEffect, useMemo, useRef, type ErrorInfo, type ReactNode } from 'react';
-import DashboardCore from '@splunk/dashboard-core';
+import DashboardCoreModule from '@splunk/dashboard-core';
 import { DashboardContextProvider, Preset, type DashboardContextProviderProps } from '@splunk/dashboard-context';
-import EnterprisePreset from '@splunk/dashboard-presets/EnterprisePreset';
+import EnterprisePresetModule from '@splunk/dashboard-presets/EnterprisePreset';
 import type { DashboardJSON } from '@splunk/dashboard-types';
 import { updateDefinition, useStore } from '@splunk/dashboard-state';
 import { getInputDefaultTokens } from '@splunk/dashboard-definition';
@@ -17,6 +17,10 @@ import { dashboardImageRegistry, dashboardIconRegistry } from './dashboardAssets
 import { nativeSupportMessage } from './previewCompatibility';
 import { useSvgPreview } from './useSvgPreview';
 import { isPackagedImage } from './mediaReferences';
+import { splunkDefault } from './splunkDefault';
+
+const DashboardCore = splunkDefault(DashboardCoreModule);
+const EnterprisePreset = splunkDefault(EnterprisePresetModule);
 
 // Metadata lookup only. This utility never constructs or runs a data source.
 const inputPreset = new Preset({ presetDefinition: EnterprisePreset, SnapshotDataSource: undefined });

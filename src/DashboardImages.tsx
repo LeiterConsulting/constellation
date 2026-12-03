@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Message from '@splunk/react-ui/Message';
-import Modal from '@splunk/react-ui/Modal';
-import Select from '@splunk/react-ui/Select';
+import { Button, ControlGroup, Message, Modal, Select } from './splunkUi';
 import { listDashboardAssets, uploadDashboardAsset, readAssetData, type AssetKind, type DashboardAsset } from './dashboardAssets';
 import { svgAreaIds } from './svgAssets';
 import { Actions, Muted } from './styles';

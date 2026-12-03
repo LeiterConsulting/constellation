@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Message from '@splunk/react-ui/Message';
-import Modal from '@splunk/react-ui/Modal';
-import Select from '@splunk/react-ui/Select';
-import TextArea from '@splunk/react-ui/TextArea';
+import { Button, ControlGroup, Message, Modal, Select, TextArea } from './splunkUi';
 import { providerRequest } from './api';
 import { dataScopeKey, previewRanges, type DataDiscovery, type DataProfile, type DataScope } from './data';
 import { Actions, Muted } from './styles';

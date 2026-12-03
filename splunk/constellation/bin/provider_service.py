@@ -21,21 +21,38 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class OpenAIClient:
+    def __init__(self, context=None):
+        self.context = context
+
+    def test_connection(self):
+        self.call(None, 'models')
+
     def call(self, key, resource, body=None):
-        if resource not in ('models', 'responses'):
+        probe = key is None
+        if resource not in ('models', 'responses') or (probe and (resource != 'models' or body is not None)):
             raise ProviderError('Unsupported provider operation.')
+        headers = {'Content-Type': 'application/json'}
+        if not probe:
+            headers['Authorization'] = 'Bearer ' + key
         request = Request('https://api.openai.com/v1/' + resource,
                           data=json.dumps(body).encode() if body is not None else None,
-                          headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'},
-                          method='POST' if body is not None else 'GET')
+                          headers=headers, method='POST' if body is not None else 'GET')
         try:
-            opener = build_opener(NoRedirect, HTTPSHandler(context=ssl.create_default_context()))
+            context = self.context or ssl.create_default_context()
+            opener = build_opener(NoRedirect, HTTPSHandler(context=context))
             with opener.open(request, timeout=90 if body is not None else 20) as response:
+                if probe:
+                    return None
                 raw = response.read(2_000_001)
                 if len(raw) > 2_000_000:
                     raise ProviderError('The provider response exceeded the allowed size.', 502)
                 return json.loads(raw)
         except HTTPError as error:
+            if probe:
+                if error.code == 401:
+                    return None
+                raise ProviderError(f'The OpenAI connection test received HTTP {error.code}.', 502,
+                                    'provider_connection') from None
             if error.code == 400:
                 try: reason = json.loads(error.read(16384)).get('error', {}).get('code')
                 except (ValueError, TypeError, AttributeError, OSError): reason = None
@@ -49,11 +66,15 @@ class OpenAIClient:
             raise ProviderError(messages.get(error.code, 'The OpenAI request failed. Retry later.'), 502) from None
         except (TimeoutError, socket.timeout):
             raise ProviderError('OpenAI did not finish within the request time limit. Your draft is preserved. Retry the same request; the upstream request may still finish.', 504, 'provider_timeout') from None
-        except URLError as error:
-            if isinstance(error.reason, (TimeoutError, socket.timeout)):
+        except (URLError, OSError) as error:
+            reason = error.reason if isinstance(error, URLError) else error
+            if isinstance(reason, (TimeoutError, socket.timeout)):
                 raise ProviderError('The OpenAI connection timed out. Your draft is preserved; retry the same request.', 504, 'provider_timeout') from None
-            raise ProviderError('The Splunk server could not establish a verified connection to OpenAI.', 502, 'provider_connection') from None
-        except (ssl.SSLError, OSError):
+            if isinstance(reason, ssl.SSLCertVerificationError):
+                raise ProviderError(
+                    'Splunk could not verify the certificate for OpenAI. Ask a Splunk administrator to check OpenAI certificate trust in Settings.',
+                    502, 'provider_connection',
+                ) from None
             raise ProviderError('The Splunk server could not establish a verified connection to OpenAI.', 502, 'provider_connection') from None
         except (ValueError, TypeError):
             raise ProviderError('OpenAI returned an unreadable response.', 502) from None

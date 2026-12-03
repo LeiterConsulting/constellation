@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import Modal from '@splunk/react-ui/Modal';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Select from '@splunk/react-ui/Select';
-import Text from '@splunk/react-ui/Text';
-import TextArea from '@splunk/react-ui/TextArea';
-import Message from '@splunk/react-ui/Message';
+import { Button, ControlGroup, Message, Modal, Select, Text, TextArea } from './splunkUi';
 import { pagesOf, type PagePurpose } from './pages';
 import type { StudioDefinition } from './document';
 import { Actions, Muted } from './styles';

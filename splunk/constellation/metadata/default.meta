@@ -29,3 +29,12 @@ export = none
 [constellation_mcp_pilot]
 access = read : [ admin ], write : [ admin ]
 export = none
+
+[constellation_openai_tls]
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[constellation_openai_tls/trust]
+owner = nobody
+access = read : [ admin ], write : [ admin ]
+export = none
