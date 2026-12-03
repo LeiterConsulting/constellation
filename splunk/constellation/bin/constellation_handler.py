@@ -6,6 +6,7 @@ from splunk.persistconn.application import PersistentServerConnectionApplication
 import splunk.rest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from provider_service import ProviderError, user_provider
+from openai_connection import request as openai_request
 from search_service import SearchService
 from agent_service import AgentService
 from draft_service import DraftService
@@ -57,6 +58,8 @@ class ConstellationHandler(PersistentServerConnectionApplication):
             service = user_provider(runtime)
             routes = {('GET','settings'): service.settings, ('POST','settings'): lambda: service.save(body),
                       ('POST','models'): service.models, ('POST','test'): service.test,
+                      ('GET','openai_tls'): lambda: openai_request(runtime, 'tls'),
+                      ('POST','openai_tls'): lambda: openai_request(runtime, 'tls', body),
                       ('POST','assist'): lambda: service.assist(body),
                       ('POST','author'): lambda: author(service, runtime, body),
                       ('POST','run'): lambda: AuthoringProgress(session['user'], session['authtoken']).operation(body),

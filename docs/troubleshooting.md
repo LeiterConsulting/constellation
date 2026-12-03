@@ -2,6 +2,10 @@
 
 Start with the visible app message and **Activity**. Keep the accepted draft. Do not paste raw provider/Splunk errors, credentials, indexed rows or private files into a report.
 
+## OpenAI certificate verification fails
+
+Ask the Splunk administrator to check the certificate trust used by the search head. If an outbound HTTPS gateway uses an organization-approved CA, the administrator can provision a managed bundle and use **Test connection** to verify it without an API key. Once trust is saved, run **Test model** with your saved connection. [OpenAI certificate trust](providers.md#openai-certificate-trust)
+
 ## Connection works, but creation fails
 
 **Test model** checks a small structured answer. Larger tasks also need usable input/output capacity and valid search results.

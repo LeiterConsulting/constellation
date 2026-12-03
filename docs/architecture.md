@@ -53,6 +53,8 @@ Main and control handlers use only the caller's session. Two separate handlers r
 
 The OpenAI handler derives the owner/credential path from the verified caller, restricts an empty placeholder before first key write and never returns a saved key. Shared AITK pins a protected modern connection/namespace and allowed author roles, rejects ambiguous legacy resolution and unsafe backing writers, accepts bounded text only and returns only a completion.
 
+The OpenAI worker reads its certificate trust mode from an administrator-owned Splunk app configuration. The optional mode loads a PEM CA bundle from one fixed search-head path. Settings changes use the administrator's session and native configuration ACL. The key-free connection test runs in the OpenAI worker, using the selected trust and the same fixed OpenAI origin as normal requests.
+
 Actual indexed-data searches, draft storage and native saves retain caller authority. No author role is automatically granted. See [security](../SECURITY.md) and [AITK setup](aitk-setup.md).
 
 The optional MCP pilot reuses the caller-scoped authoring service. Its authoring mode verifies the configured model and provider origin against administrator settings before inference. It checks the requested page and panel coverage after the standard search and Studio checks and confirms owner-private readback of both saved artifacts. [MCP pilot runbook](integrations/mcp-dashboard-pilot.md)
