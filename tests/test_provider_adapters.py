@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
+from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'splunk/constellation/bin'))
 from provider_service import ProviderService, ProviderError
 from provider_adapters import OllamaClient, AITKClient, ollama_origin
@@ -23,6 +24,17 @@ class OllamaFixture(OllamaClient):
         return {'done':True,'message':{'content':'{"message":"Ready","operations":[]}'}}
 
 class AdapterTests(unittest.TestCase):
+    def test_ollama_timeout_is_distinct_from_connection_failure_without_replay_or_raw_error(self):
+        for failure,status,code in ((TimeoutError('fixture-secret'),504,'provider_timeout'),(URLError(TimeoutError('fixture-secret')),504,'provider_timeout'),(URLError('fixture-secret'),502,'provider_connection')):
+            class Opener:
+                calls=0
+                def open(self,*args,**kwargs):self.calls+=1;raise failure
+            opener=Opener()
+            with patch('provider_adapters.build_opener',return_value=opener),self.assertRaises(ProviderError)as error:
+                OllamaClient().call('http://127.0.0.1:11434','chat',{})
+            self.assertEqual((error.exception.status,error.exception.code),(status,code))
+            self.assertNotIn('fixture-secret',str(error.exception));self.assertEqual(opener.calls,1)
+
     def test_switching_retains_openai_secret_and_each_saved_connection(self):
         store=Store({'api_key':'fixture-only','model':'openai-fixture'})
         service=ProviderService(store,ollama=OllamaFixture())
@@ -84,6 +96,26 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(ProviderError) as error:AITKClient(Runtime()).complete({'connection':'fixture'},REQUEST)
         self.assertEqual(error.exception.status,403)
 
+    def test_shared_inference_does_not_require_native_or_credential_capabilities(self):
+        class Runtime:
+            def request(self, *args): raise AssertionError('No direct job or credential request expected')
+            def shared_aitk_complete(self, connection, prompt):
+                self.received = connection, prompt
+                return {'status': 'completed', 'output': []}
+        runtime = Runtime()
+        self.assertEqual(AITKClient(runtime).complete({'connection': 'approved'}, REQUEST)['status'], 'completed')
+        self.assertEqual(runtime.received[0], 'approved')
+        self.assertIn('Fixture context', runtime.received[1])
+
+    def test_unavailable_shared_connection_does_not_suggest_credential_or_native_grants(self):
+        class Runtime:
+            def shared_aitk_complete(self, *args): return None
+            def request(self, *args): return {'entry': [{'content': {'capabilities': ['constellation_use_aitk']}}]}
+        with self.assertRaises(ProviderError) as error: AITKClient(Runtime()).complete({'connection': 'not-approved'}, REQUEST)
+        self.assertEqual(error.exception.code, 'aitk_inference_denied')
+        self.assertIn('approved shared AITK connection', str(error.exception))
+        self.assertNotIn('apply_ai_commander_command', str(error.exception))
+
 class NativeContractTests(unittest.TestCase):
     def document(self):
         return {'visualizations':{'notes':{'type':'splunk.markdown','containerOptions':{'visibility':{'showConditions':['notes_on']}}}},
@@ -122,3 +154,18 @@ class NativeContractTests(unittest.TestCase):
         with self.assertRaises(ProviderError):validate_features(doc,{}, {'features':{'conditionalVisibility':True}})
 
 if __name__=='__main__':unittest.main()
+
+class RecoveryMessageTests(unittest.TestCase):
+    def test_ollama_repair_retains_previous_proposal_as_assistant_before_validation(self):
+        request=copy.deepcopy(REQUEST);rejected='{"message":"Attempt","changes":[]}'
+        request['input'].append({'role':'user','content':[{'type':'input_text','text':json.dumps({'rejectedOutput':rejected,'recoveryFeedback':{'validationError':'Place the chart'},'request':'Repair the same goal'})}]})
+        client=OllamaFixture();client.complete({'model':'fixture','base_url':'http://127.0.0.1:11434'},request)
+        messages=client.calls[-1][2]['messages']
+        self.assertEqual([m['role'] for m in messages],['system','user','assistant','user'])
+        self.assertEqual(messages[2]['content'],rejected)
+        self.assertEqual(json.loads(messages[3]['content'])['recoveryFeedback']['validationError'],'Place the chart')
+        self.assertNotIn('rejectedOutput',messages[3]['content'])
+    def test_regular_user_json_is_not_promoted_to_an_assistant_turn(self):
+        from provider_messages import conversation_entries
+        request=copy.deepcopy(REQUEST);request['input'][0]['content'][0]['text']=json.dumps({'request':'User text','rejectedOutput':'not an app recovery turn'})
+        self.assertEqual([e['role'] for e in conversation_entries(request)],['user'])

@@ -1,73 +1,89 @@
-# Constellation
+# <picture><source media="(prefers-color-scheme: dark)" srcset="assets/branding/exports/mark-dark-48.png"><img src="assets/branding/exports/mark-light-48.png" width="36" alt=""></picture> Constellation
 
-A conversational canvas for creating and editing **Splunk Dashboard Studio** dashboards.
+Create and edit **Splunk Dashboard Studio** dashboards through a conversation beside a live canvas. Choose data your Splunk account can search, refine a selected chart or input, and save a normal native Studio dashboard.
 
-Describe an operational question, choose data available to your Splunk user, and watch a dashboard take shape. Select a chart, input or page to refine it through chat. Start from a blank canvas, an existing Studio definition, or an image/PDF reference when the selected provider supports it.
+**Version 1.1.2** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.2) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#112-build-73)
 
-**Status: 0.7.1 development preview.** This is a new codebase, separate from Splunk Dashboard Generator. It is not a production release or Splunk Cloud certified app. The repository is currently private and is being prepared for a future public release.
+Version 1.1.2 lets administrators configure and test an approved CA bundle for direct OpenAI connections. The installer also registers missing Discovery pilot tools when Splunk MCP Server is ready. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust) · [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
 
-## What works today
+## Start here
 
-- A live dashboard canvas beside one conversation panel that docks, floats and collapses.
-- Real-data creation from accessible indexes/sourcetypes or an existing SPL/SPL2 search; instance-based starter suggestions.
-- Native Studio pages, page purposes, table drilldowns, device/entity tokens and return navigation.
-- Element selection for directed chat edits and contextual suggestions.
-- Private, Splunk-backed drafts with conversations, refresh/reopen, rename, duplicate and recoverable Trash.
-- Atomic validated edits, bounded automatic repair, visible activity, Stop and undo/redo for current-session edits.
-- Studio JSON import/export and new private native copies verified by reading their definitions back.
-- OpenAI, Ollama and named Splunk AI Toolkit (AITK) connections behind separate provider adapters.
-- Image/PDF input guarded by the exact selected model's verified capabilities.
+1. **Install:** have an administrator install the release archive using the [installation guide](docs/installation.md).
+2. **Connect:** open **Settings**, configure OpenAI, Ollama or an approved AITK connection, and run **Test model**.
+3. **Build:** choose **New dashboard**, inspect accessible Splunk data and describe the question. Select an element to refine it in chat.
+4. **Keep and use:** wait for **Draft saved** to resume later. Choose **Save to Splunk** for a new private native dashboard.
 
-This app remains self-contained inside Splunk: React/TypeScript, the Splunk Dashboard Framework, Splunk UI Toolkit and bundled Python REST handlers. It requires no separate agent platform, worker service or vector database. Retrieval currently uses bundled, attributed guidance filtered by version and intent; semantic RAG and verified cross-dataset relationships remain future work.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/workspace-docked-dark.jpg">
+  <img src="docs/images/workspace-docked-light.jpg" alt="Constellation workspace with a dashboard canvas on the left and a docked conversation on the right.">
+</picture>
 
-## Quick start for developers
+*Actual 1.0 interface in the local preview, using the built-in synthetic example. No model is connected. Provider calls, persistent drafts and native saves require the installed Splunk app. [Screenshot provenance](docs/screenshots.md).*
 
-Use Node.js 22 and npm, plus Python 3.13 for local checks and packaging. The backend is also tested on Python 3.9 for the supported Splunk runtime boundary.
+## What you can do
 
-```sh
-npm ci
-npm test
-python3 -m unittest discover -s tests
-npm run build
-npm run package
-npm run dev -- --port 5178
-```
+- Start with an empty canvas, import Studio JSON, or reopen a private draft and its conversation.
+- Create pages, charts, tables, inputs and drilldowns; focus chat on a chart, input or page.
+- Inspect fields and sample coverage while editing. Keep units, exclusions and requirements in the dashboard brief.
+- Use docked or floating conversation, contextual follow-ons, progress updates and a Stop control.
+- Attach an image or PDF when the configured route and exact model support it.
+- Upload supported native artwork and move compatible dashboard assets, reports, CSV lookups and macros between instances.
 
-Open the local URL printed by Vite. Standalone mode demonstrates the canvas and authored example data; provider Settings, live Splunk searches, server-backed drafts and native saves require an installed Splunk app.
+Constellation runs inside Splunk. It does not require a separate agent service or vector database.
 
-The package is written to `artifacts/constellation-0.7.1.tgz`, with its digest in `artifacts/SHA256SUMS`. Build artifacts and dependencies are not committed. See [installation](docs/installation.md) to install the package and configure a provider in the app.
+## Create dashboards from Splunk Discovery Tool
 
-## Compatibility and boundaries
+In a Discovery chat or report, browse data on the connected Splunk instance, review a dashboard plan and submit it through Splunk MCP Server. The result includes links to a private native Studio dashboard and a matching editable Constellation draft. Both belong to the Splunk user authenticated by Discovery's MCP connection. Constellation's workspace also works independently. [Splunk Discovery Tool repository](https://github.com/LeiterConsulting/splunk-discovery-tool)
 
-Selected flows have been exercised on Splunk Enterprise **10.2.8** with Studio **1.23.12**, and Enterprise **10.4.4** with Studio **1.26.6**. These are observed test targets, not a guarantee of full feature parity across every Splunk release or deployment topology. The Environment dialog checks the actual instance's versions, permissions and SPL2 execution surface.
-
-Search previews use the current user's permissions and a read-only command subset. They are bounded to a selected 15-minute, 1-hour, 24-hour or 7-day window, at most **200 rows / 5 seconds per query**, and eight sources in the preview. Counts and aggregates may be incomplete. Preserve the distinction between native Studio rendering, bounded preview results and a validated dashboard definition.
-
-The full multi-page, actual-data create/refine/reopen journey passed using OpenAI. Ollama dashboard edits and AITK text edits have also been exercised. AITK depends on an accessible named connection in each instance; successful setup in one environment does not qualify every instance. The complete multi-page workflow has not yet been qualified through AITK. See [validation](docs/validation.md) and the [support matrix](docs/studio-support.md).
-
-## Data and credentials
-
-Credentials are configured in the installed app and stored in Splunk's encrypted credential store with owner-restricted app ACLs. Saved keys are not returned to the form or stored in browser storage. Splunk administrators retain credential-management authority.
-
-The selected provider receives the prompt, recent conversation, dashboard definition/SPL and verified field metadata, plus supported attachments submitted with the message. Search result rows stay in Splunk and the browser. Definitions, searches, conversations and attachments can still contain sensitive information: review your provider and organizational policies before use. AITK prompt-bearing searches retain normal Splunk search-job/history behavior. Read the [security and data-flow guide](SECURITY.md) before connecting an external provider.
-
-## Documentation
-
-| Guide | Purpose |
+| MCP tool | What it does |
 | --- | --- |
-| [Installation](docs/installation.md) | Build, install, configure and start a real-data dashboard. |
-| [Providers](docs/providers.md) | OpenAI, Ollama, AITK and attachment boundaries. |
-| [Architecture](docs/architecture.md) | App modules, request flow, persistence and security boundaries. |
-| [Studio support](docs/studio-support.md) | Implemented behavior and remaining parity gates. |
-| [Development](docs/development.md) | Local commands, synthetic fixtures, CI and repository checks. |
-| [Validation](docs/validation.md) | Verified test scope and explicit limitations. |
-| [Upgrade guide](docs/upgrade-guide.md) | Compatibility profiles, provider adapters and draft migrations. |
-| [Product direction](docs/product-direction.md) | Interaction principles and product goals. |
-| [Roadmap and release gates](docs/roadmap.md) | Work required before broader/public release. |
-| [Contributing](CONTRIBUTING.md) | Changes, tests and safe reports. |
+| `constellation_inspect_dashboard_source` | Adds optional field names and sample coverage for the selected index or reviewed SPL search. |
+| `constellation_create_dashboard` | Rechecks the reviewed source, validates generated searches and Studio bindings, and saves both private artifacts. |
+| `constellation_get_creation_status` | Looks up the caller's request and recovers verified links after a delayed or interrupted response. |
 
-Private lab screenshots, raw diagnostic receipts, environment-specific automation and the separate exploratory prototype remain outside Git. The repository contains the app source, tests and explicitly synthetic fixtures. See [repository publication rules](docs/development.md#repository-publication-checks).
+An administrator enables the integration, chooses an approved authoring connection and grants access to pilot authors. The installer registers missing tools when Splunk MCP Server is installed and ready. The companion registration JSON remains available for manual setup. New catalog entries start disabled. Source coverage describes sampled output rows, and Create runs fresh checks against the current data. [Administrator runbook](docs/integrations/mcp-dashboard-pilot.md) · [Tool contract](docs/integrations/mcp-dashboard-contract.md)
+
+## Downloads
+
+| File | Purpose |
+| --- | --- |
+| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2.tar.gz) | Install or update through Splunk app management. |
+| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
+| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
+| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.md) | Standalone guide text. The bundle includes its local images. |
+| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.pdf) | Illustrated guide for reading or printing. |
+| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/LICENSE) | First-party license accompanying the app and documentation. |
+| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
+| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/SHA256SUMS) | Verify every release download. |
+
+## Capabilities by version
+
+The workspace runs on a single Linux Splunk Enterprise search head. Use the chart to see which versions you need for each workflow and how far each combination was tested.
+
+| Constellation | Splunk Enterprise | Splunk MCP Server | Splunk Discovery Tool | Workflow and evidence |
+| --- | --- | --- | --- | --- |
+| **1.1.2** workspace | **10.2.8** (Studio 1.23.12) or **10.4.4** (Studio 1.26.6) | Not required | Not required | Create and edit dashboards, preview searches, reopen drafts, and save native Studio copies with OpenAI, Ollama, or approved AITK. Workspace flows were tested on earlier Constellation releases. [Workspace evidence](docs/validation.md#102--october-30-2026) |
+| **1.1.2** OpenAI certificate trust | **10.2.1** and **10.4.4** (Docker) | Not required | Not required | Configure a managed CA and test certificate trust without an API key. Model discovery and the structured model test passed in the 10.2.1 browser session. [OpenAI evidence](docs/validation.md#112-build-73) |
+| **1.1.1** automatic registration | **10.4.4** | **2.0.0** | Not used | A clean Docker install registered Create, Status, and Inspect with their expected argument mappings. All three started disabled. [Install evidence](docs/validation.md#111-build-72) |
+| **1.1.1** upgrade | **10.6.1** (Docker image, patch 1) | **2.0.0** | Not used | Upgrade added missing tools and preserved existing entries and enabled states. A live MCP client listed and called Status with the pilot off. [Upgrade evidence](docs/validation.md#111-build-72) |
+| **1.1.0** Discovery pilot | **10.4.4** | **1.2.1** | **[3.0.0](https://github.com/LeiterConsulting/splunk-discovery-tool/releases/tag/v3.0.0)** | Review a plan from Chat or a Report, inspect its source, create a private Studio dashboard and editable draft, and recover both links through Status. Full Chat and Report creation was exercised on preview.2 with Discovery v3. On 1.1.0, Discovery exercised Status and Inspect, and the saved dashboards were read back. Fresh installs use manual registration. [Pilot evidence](docs/validation.md#110-build-71) |
+
+For Discovery authoring, enable the tools and configure the pilot, an approved provider, and the intended Splunk user. Registration and Status were verified on 1.1.1. The recorded full Discovery Chat and Report walkthrough used 1.1.0 preview.2. [Setup guide](docs/integrations/mcp-dashboard-pilot.md#install-and-test)
+
+Previews run a guarded read-only search subset as the current user, within fixed time and result limits. Partial or stale snapshots are labelled. Native saved dashboards retain normal Splunk execution and permissions. See the [support contract](docs/studio-support.md) for native coverage and deployment limits.
+
+See [supported features and limits](docs/studio-support.md), [security and data flow](SECURITY.md) and [release evidence](docs/validation.md). A small model test does not establish dashboard correctness.
+
+## Find your next step
+
+| You want to… | Read |
+| --- | --- |
+| Create, refine, reopen or publish a dashboard | [User guide](docs/user-guide.md) |
+| Configure Splunk, providers or shared AITK | [Installation](docs/installation.md) · [Providers](docs/providers.md) · [AITK setup](docs/aitk-setup.md) |
+| Understand sharing and portable files | [Assets and portability](docs/assets-and-portability.md) |
+| Resolve a problem or report a bug | [Troubleshooting](docs/troubleshooting.md) · [Support and updates](docs/support-policy.md) |
+| Build or contribute | [Development](docs/development.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) |
 
 ## Licensing
 
-An open-source license has not yet been selected; no open-source license grant is made for the first-party code at this stage. License selection and dependency redistribution review are public-release gates. Dependencies retain their own licenses; packaging collects available runtime license texts and third-party notices. Splunk and provider names identify integrations and do not imply endorsement.
+Constellation's first-party code and documentation are licensed under the [MIT License](LICENSE), copyright 2026 Leiter Consulting. Third-party components retain their own licenses. The app embeds the MIT license and [dependency notices](third_party/README.md); keep them with redistributed copies. Splunk and provider names identify integrations and do not imply endorsement.

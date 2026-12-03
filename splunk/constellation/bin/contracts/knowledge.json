@@ -129,5 +129,219 @@
     ],
     "source": "https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.2/advanced-statistics/commands-for-advanced-statistics",
     "text": "Apply a user-specified exclusion in the correct unit before computing temperature means and deviations. eventstats can retain events while adding a baseline. Label any chosen statistical rule, guard null/zero deviation and keep the zero-outlier case valid. Use count or a zero-inclusive flag aggregate for an outlier KPI. A statistical screen is not an equipment alarm or proof of a fault. An empty outlier subset does not mean the source index has no events."
+  },
+  {
+    "id": "table-sparklines",
+    "title": "Native table sparklines and column renderers",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "sparkline",
+      "sparklines",
+      "celltypes",
+      "columnformat",
+      "tableformat"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/table",
+    "text": "Use native SPL stats sparkline(avg(verified_numeric_field), suitable_time_span) AS trend BY existing_entity alongside the existing aggregates. This returns chronological per-row arrays; latest(), list() and scalar averages are not time-bucketed trends. Preserve filters, time, grouping, units and existing columns, and expose trend in any explicit options.table projection. Studio automatically recognizes native sparkline arrays. To override rendering, options.columnFormat.FIELD.cellTypes takes a one-dimensional array of TextCell/ArrayCell/SparklineCell or a native DOS pipeline; tableFormat.cellTypes is two-dimensional. sparklineTypes uses line/area with the same dimensions. Per-column settings belong in options.columnFormat keyed by exact output field; named mappings belong in visualization.context. Never format a sparkline alias with tostring/round. sparklineNullValueDisplay (gaps/zero/connect) is a 10.4 option; omit it on older targets. Missing or excluded measurements stay missing unless the user explicitly chooses otherwise. Native SPL sparkline fills empty bins with zero. Older Studio tables cannot preserve gaps: ask before accepting zero fill, or use a separate trend chart. On newer targets the app compiles count-backed null slots to distinguish missing from observed zero. For a verified existing array column use tableSparkline styling when available; native DOS mappings apply to every row, whereas a one-element literal array styles only the first row."
+  },
+  {
+    "id": "native-inputs",
+    "title": "Native inputs and dynamic choices",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "dropdown",
+      "multiselect",
+      "input",
+      "inputs",
+      "cascading",
+      "choices"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/make-dashboards-dynamic-and-interactive/inputs/dropdown-and-multiselect",
+    "text": "Create native inputs with type input.dropdown/multiselect/text/number/timerange/button, root title and options. Value inputs use options.token and defaultValue. Dropdown/multiselect static items are [{label,value}]; dynamic inputs bind their dataSources.primary to a verified search and use native items/label/value DOS mappings. Do not invent choices or collect raw event values in inference context. Place an input once, globally or on a page. Token references must match defaults and safe query substitution; timerange uses TOKEN.earliest and TOKEN.latest. Buttons use options.label and native eventHandlers. Keep selected-source/time guards; adding an input does not authorize a broader query. Cascading menus use a child source filtered by the parent token, native DOS label/value context and options.items=\">frame(label, value) | prepend(formattedStatics) | objects()\". On Splunk 10.4+ dropdown/multiselect options.isCascadingInput=true resets the child to its default when upstream query tokens change. Earlier targets support dependent searches but not that reset option. Use an All default or selectFirstSearchResult=true as requested, never invent result values. Preserve safe |s quoting, no dependency cycles, unrelated inputs and existing default/reset behavior. Prefer op:menu with id,inputType,title,token,sourceId,labelField,valueField,defaultMode (all/first/none),cascading for NEW global menus. It supplies native mappings and preserves existing return buttons and global inputs. Do not replace /inputs, /dataSources or /layout to add a menu. Use typed search pipelines and |s for both field equality and the All comparison: field=$parent|s$ OR $parent|s$=\"*\"."
+  },
+  {
+    "id": "native-interactions",
+    "title": "Native handlers and token lifecycles",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "reset",
+      "unset",
+      "brush",
+      "range",
+      "drilldown",
+      "navigation",
+      "interaction",
+      "interactions"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.2/make-dashboards-dynamic-and-interactive/specify-visibility-conditions-for-panels-and-other-dashboard-elements",
+    "text": "eventHandlers is an array of {type,options}. Supported embedded handlers: drilldown.setToken (tokens:[{token,key or value}]), switchToTab (tabId: exact layout ID), setTimeRange (token: timerange prefix, events:[range.select]), customUrl (url), resetTokens and unsetTokens (tokenNames:[names], tokenNamespaces:[namespaces]). Empty reset/unset selections can affect every token: use explicit names for a focused request. fields/events constrain supported handlers; row keys are row.FIELD.value. Preserve existing handler order and unrelated handlers. Reset restores defaults, unset removes values; they are different operations. Native navigation is preserved, while external preview navigation remains paused."
+  },
+  {
+    "id": "native-assets",
+    "title": "Decorative assets, text and layout",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "connectedline",
+      "connector",
+      "rectangle",
+      "ellipse",
+      "image",
+      "richtext",
+      "markdown",
+      "background",
+      "decoration"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/source-code-editor/what-is-a-dashboard-definition",
+    "text": "Native decorative visualizations include splunk.markdown, richtext, image, rectangle, ellipse and abslayout.line. They need placement but not a primary search. Use the relevant native option names; do not replace an existing asset or silently fetch/upload media. Absolute pages use positioned blocks; grid layout has different native structure. Keep native canvas size, tab IDs, global inputs, stacking order, unknown layout properties and unrelated work. Do not confuse preview geometry with a request to rewrite native geometry. Dashboard images are selected/uploaded through More > Images and icons and stored in the native shared Studio image/icon collections using existing user permissions. Use only supplied splunk-enterprise-kvstore references or existing packaged paths; never invent an ID, upload through a model, or send image bytes to a provider. A private dashboard does not make its native uploaded images private. SVG icons use options.icon on splunk.singlevalueicon (showValue=false for a decorative icon), not options.src; new icons must use a supplied icon reference. Both images and icons require absolute layout; preserve native references across pages and saves."
+  },
+  {
+    "id": "native-chart-options",
+    "title": "Advanced visualization configuration",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "gauge",
+      "pie",
+      "bubble",
+      "treemap",
+      "sankey",
+      "punchcard",
+      "map",
+      "choropleth",
+      "parallelcoordinates",
+      "events",
+      "timeline",
+      "trellis",
+      "legend",
+      "axis",
+      "threshold",
+      "color"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.2/configuration-options-reference/visualization-configuration-options",
+    "text": "The simple chart action covers only common cartesian, single-value and table bindings. For other native types/options use targeted set/remove edits with nativeAuthoring.relevantOptions. Keep exact case-sensitive option names, required data source channels and root title/description. Data channels use native DOS pipelines against actual output fields, not field-name strings. Color/threshold mappings belong in named visualization.context objects referenced by options. Use theme-aware defaults for contrast. Trellis support is visualization/version specific; preserving imported trellis is not proof that a new arbitrary chart supports it."
+  },
+  {
+    "id": "native-source-types",
+    "title": "Native source types and execution boundaries",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "savedsearch",
+      "report",
+      "chain",
+      "refresh",
+      "datasource",
+      "datasources"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/use-data-sources/data-source-options-and-properties",
+    "text": "Native sources include ds.search, ds.chain, ds.savedSearch and ds.test; verified SPL2 environments add ds.spl2 and separately discovered ds.spl2.view. ds.chain extends a base source; preserve fields/grain and base-result limits. Do not replace an existing saved-search/report reference with an invented inline search. Saved-search execution and arbitrary custom sources remain native-only unless the app can validate current-user execution. Search refresh settings and dashboard auto-refresh are distinct; the latter requires the reported capability on newer versions. Preserve unknown source options and native defaults. Metadata retrieval never grants access or permission to schedule or write data."
+  },
+  {
+    "id": "report-sources",
+    "title": "Native saved report references and bounded replay",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "report",
+      "reports",
+      "saved search",
+      "savedsearch",
+      "ds.savedsearch"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/use-data-sources/call-saved-searches",
+    "text": "Use ds.savedSearch with options.ref set to an exact readable report name and options.app set to its app, so saving a native copy into another app retains the reference. Do not put query/name in its options. Add a NEW ds.chain source with options.extend pointing to the selected report/source and a query suffix for transformations; preserve existing sources and never edit the original report. Constellation replays supported report SPL and compatible chains as the current user in the original report app, within the selected bounded window and read-only guards. Field inspection and selected edits retain this context. Ordinary bounded read-only macros and supported static CSV lookups resolve in that same app. Native Studio may instead use scheduled caches or different report execution permissions; do not claim identical execution. Writes, eval/validation macros, scripted/KV dependencies and unsupported report SPL remain native-only."
+  },
+  {
+    "id": "native-table-columns",
+    "title": "Native table column widths and per-column options",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "columnformat",
+      "column width",
+      "width",
+      "resize"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/table",
+    "text": "Table options.columnFormat is an object keyed by exact output field names, including fields literally named label or value. Each column value is an object. For a field named label use options.columnFormat.label.width=220, or columnFormat={\"label\":{\"width\":220}}. Width is a pixel number of at least 30, or a supported DOS binding. Never store an array of column descriptors, a JSON-encoded string, or width directly under columnFormat. Preserve other column settings, options, native report references, event handlers and layout. A presentation-only width edit does not require changing a report or query."
+  },
+  {
+    "id": "native-flow-shapes",
+    "title": "Native flow and relationship data",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "sankey",
+      "linkgraph",
+      "link graph",
+      "flow diagram"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.2/visualizations/sankey-diagrams",
+    "text": "Sankey output has exact source and target columns plus a nonnegative numeric link weight, normally value. Use explicit linkValues for another verified weight field. A link graph instead connects adjacent ordered columns; fieldOrder chooses exact output names. Do not substitute a Sankey for a multi-column path graph or invent missing relationships. Preserve the selected data scope, null measurements and unrelated work."
+  },
+  {
+    "id": "native-multivariate-shapes",
+    "title": "Native multivariate chart data",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "parallelcoordinates",
+      "parallel coordinates",
+      "punchcard",
+      "punch card"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/parallel-coordinates",
+    "text": "Parallel coordinates use the first result column as the category and later columns as numeric axes. Project the intended ordered category and measurements; do not include an unrelated text dimension among the axes. Parallel coordinates do not support native interactions. Punchcards use separate x/y category series and a nonnegative numeric size series. Use actual verified fields, with native seriesByName bindings and no fabricated constants."
+  },
+  {
+    "id": "native-timeline-shapes",
+    "title": "Native timeline time and duration",
+    "minimumEnterprise": "10.2",
+    "tags": [
+      "timeline",
+      "interval",
+      "duration"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/timelines",
+    "text": "For native ds.search timelines use standard _time, whose search values are epoch seconds and whose Studio series is adapted to timestamps, or an ISO timestamp string. Binding a custom numeric epoch-ms series directly fails native rendering in qualified versions. For start_ms derive start_iso with strftime(start_ms/1000,\"%Y-%m-%dT%H:%M:%S.%3N%:z\"), preserving original fields, and bind x to start_iso. Bind y to the lane and duration to verified nonnegative milliseconds. Native version checks still apply; durationUnit begins in 10.6. Never guess input units. Use table to project the intended output columns in order."
+  },
+  {
+    "id": "native-network-shapes",
+    "title": "Native network link and node sources",
+    "minimumEnterprise": "10.4",
+    "tags": [
+      "network graph",
+      "networkgraph",
+      "nodeSource"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/network-graph",
+    "text": "Network graphs have primary link rows and may have a separate nodeSource for node attributes. Bind source/target to link IDs, nodeIds to node identifiers, and numeric styling/positions to the matching node-source fields. Preserve the distinction between node and link sources. Use explicit native series selectors for custom field names. Do not create a node relationship from coincidental values or reuse link weights as node metrics without evidence. This type requires Splunk 10.4."
+  },
+  {
+    "id": "geographic-layers",
+    "title": "Native map layers and coordinate meaning",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "map",
+      "geographic",
+      "geospatial",
+      "marker",
+      "bubble",
+      "choropleth",
+      "latitude",
+      "longitude"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/maps",
+    "text": "Map data channels belong inside options.layers, not the root options. Use {type:\"marker\",latitude:\"> primary | seriesByName('lat')\",longitude:\"> primary | seriesByName('lon')\"}; bubble layers add bubbleSize with a numeric series/frame. Coordinates are geographic degrees, latitude -90..90 and longitude -180..180. Verify meaning/units; never invent locations, swap axes or fill unknown coordinates with zero. Retain or explain unlocated observations. Choropleth layers use areaIds, numeric areaValues and native source geo://default/world or geo://default/us. Area identifiers must match that geography. Preserve unrelated layers, searches and interactions during edits. Custom tile servers and image assets have separate permissions/rendering; their configuration is not proof of availability."
+  },
+  {
+    "id": "svg-areas",
+    "title": "Data-driven SVG shapes",
+    "minimumEnterprise": "10.0",
+    "tags": [
+      "svg",
+      "choropleth",
+      "shape",
+      "floorplan",
+      "campus",
+      "areaIds",
+      "areaValues"
+    ],
+    "source": "https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/visualizations/choropleth-svg",
+    "text": "splunk.choropleth.svg uses options.svg for the supplied literal SVG/data URI or an existing native asset reference. Do not invent an upload ID or replace an existing user image. Native choropleth SVGs use the image collection, distinct from decorative icons. svgAssets supplies bounded, untrusted path-ID metadata from accessible existing uploads; use it to match actual source identifiers without sending artwork bytes or inventing field values. For a neutral continuous palette, set areaColors to > areaValues | gradient(areaColorsGradientConfig) and context.areaColorsGradientConfig to {colors:[\"#B5C7E3\",\"#355C9C\"]}. Do not invent minColor/maxColor rangeValue configuration. Inline paths need unique id attributes and d outlines. Bind areaIds to a series whose values match those path IDs and areaValues to the intended numeric measurement. areaColors can use > areaValues | rangeValue(areaColorsRangeConfig), with thresholds in visualization.context. Retain missing values and explain unmatched/unmapped records. Imported opaque asset references are preserved; no asset fetch or upload is implied by validation. Use the documented area.click event for supported token interactions."
   }
 ]

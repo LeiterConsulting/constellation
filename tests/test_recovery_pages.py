@@ -7,13 +7,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'splunk/constellati
 from agent_service import AgentService
 from provider_service import ProviderService, ProviderError
 from recovery_service import RecoverySession, MAX_QUERY_CHECKS
-from token_service import resolve_query_tokens
+from token_service import resolve_query_tokens, validate_wildcard_filters, without_entity_equality
 from page_service import focus_context, proposed_purposes
 from authoring_actions import compile_actions
 from studio_contract import apply_changes
 from draft_migrations import migrate_snapshot
 from search_service import search_feedback
 from test_agent_service import Client, Store, change
+from test_drafts_and_data import profile_fixture
 import test_agent_service as fixtures
 
 
@@ -25,12 +26,29 @@ class Runtime:
         self.profiles+=1
         return {'results':[{'field':'temperature_f','count':'200','numeric_count':'200'}]}
     def preview(self,body):
+        if body.get('fieldDiscovery'): return profile_fixture(self, body)
         self.queries.append(copy.deepcopy(body))
         if 'broken' in body['query']: raise ProviderError('Correct query syntax and parentheses.',422,'fixture_syntax')
         return {'fields':[{'name':'average_f'}], 'results':[{'average_f':'PRIVATE EVENT VALUE'}]}
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_literal_all_value_filter_is_repaired_before_search_execution(self):
+        original=fixtures.NewDashboardTests().blank()
+        bad=self.proposal('search index="esp32" | where device_name=$entity|s$ | stats avg(temperature_f) AS average_f','average_f')
+        bad['changes'].append({'op':'token','name':'entity','value':'*'})
+        good={'message':'Updated the device filter.','suggestions':[],'changes':[
+            change('/dataSources/temperature/options/query','search index="esp32" | search device_name=$entity|s$ | stats avg(temperature_f) AS average_f')]}
+        client=Client([bad,good]);runtime=Runtime()
+        result=AgentService(ProviderService(Store(),client),runtime).assist({'prompt':'Build a device-filtered temperature chart','revision':0,'definition':original,'dataContext':{'index':'esp32','earliest':'-24h'}})
+        self.assertEqual(result['recovery']['modelCalls'],2)
+        self.assertEqual(len(runtime.queries),1)
+        feedback=json.loads(client.calls[1]['input'][-1]['content'][0]['text'])['recoveryFeedback']
+        self.assertIn('literal',feedback['validationError'])
+        self.assertEqual(feedback['editsApplyTo'],'candidate')
+        doc=apply_changes(original,result['changes'])
+        self.assertIn('| search device_name=',doc['dataSources']['temperature']['options']['query'])
+        self.assertEqual(original['visualizations'],{})
     def proposal(self, query, field):
         return {'message':'Freezer temperature with readings above 150°F excluded.', 'suggestions':[], 'changes':[
             change('/dataSources/temperature',{'type':'ds.search','options':{'query':query,'queryParameters':{'earliest':'-24h','latest':'now'}}}),
@@ -48,7 +66,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('average_f',third['validationError']);self.assertEqual(third['searchReceipts'][0]['status'],'results')
         self.assertNotIn('PRIVATE EVENT VALUE',json.dumps(client.calls));self.assertNotIn('NEVER SEND',json.dumps(client.calls))
         self.assertEqual(original['visualizations'],{});self.assertEqual(reply['pagePurposes'],{'layout_main':'Keep food frozen'})
-        candidate=apply_changes(original,reply['changes']);self.assertEqual(candidate['dataSources']['temperature']['options']['query'],query)
+        candidate=apply_changes(original,reply['changes']);self.assertEqual(candidate['dataSources']['temperature']['options']['query'],query.replace(' | where', ' | eval temperature_f=if(temperature_f<=150,temperature_f,null()) | where'))
     def test_cached_results_are_isolated_and_budgets_stop_additional_work(self):
         runtime=Runtime();clock=[0];session=RecoverySession(runtime,clock=lambda:clock[0]);body={'query':'valid'}
         first=session.preview(body);first['results'].clear();self.assertEqual(len(session.preview(body)['results']),1)
@@ -98,6 +116,32 @@ class PageTests(unittest.TestCase):
 
 
 class TokenTests(unittest.TestCase):
+    def test_explicit_filter_removes_only_exact_entity_equality_and_preserves_conditions(self):
+        for predicate in ('device=$entity|s$', '$entity|s$=device', '(device=$entity$)'):
+            pipeline='| where '+predicate+' AND temperature<=150 | stats count'
+            self.assertEqual(without_entity_equality(pipeline,'device','entity'),'| where temperature<=150 | stats count')
+        pipeline='| where device=$entity|s$ | stats count'
+        self.assertEqual(without_entity_equality(pipeline,'device','entity'),'| stats count')
+        for pipeline in ('| where device=$entity|s$ OR other=1 | stats count',
+                         '| eval note="| where device=$entity|s$" | stats count',
+                         '| where (device=$entity|s$ AND value<=150) | stats count',
+                         '| where other_device=$entity|s$ | stats count'):
+            self.assertEqual(without_entity_equality(pipeline,'device','entity'),pipeline)
+    def test_all_entity_defaults_require_wildcard_aware_filters(self):
+        document={'defaults':{'tokens':{'default':{'entity':{'value':'*'}}}}}
+        for query in ('search index=fixture | where device=$entity|s$',
+                      'search index=fixture | where device==$entity|s$ AND value<=150',
+                      "search index=fixture | where 'device name'=$entity|s$",
+                      'search index=fixture | where device=$entity|s$ AND $entity|s$="*"',
+                      'search index=fixture | where $entity|s$=device'):
+            with self.subTest(query=query),self.assertRaisesRegex(ProviderError,'literal'):
+                validate_wildcard_filters(query,document)
+        for query in ('search index=fixture | search device=$entity|s$ | where value<=150',
+                      'search index=fixture | where $entity|s$="*" OR device=$entity|s$',
+                      'search index=fixture | where ("*"==$entity|s$ OR device=$entity|s$) AND value<=150',
+                      'search index=fixture | eval note="| where device=$entity|s$"'):
+            validate_wildcard_filters(query,document)
+        validate_wildcard_filters('search index=fixture | where device=$entity|s$', {'inputs':{'entity_input':{'options':{'token':'entity','defaultValue':'fixture_A'}}}})
     def test_current_values_override_defaults_without_enabling_query_injection(self):
         document={'defaults':{'tokens':{'default':{'device':{'value':'*'}}}},'inputs':{'x':{'options':{'token':'room','defaultValue':'kitchen'}}}}
         self.assertEqual(resolve_query_tokens('search device=$device|s$ room=$room|s$',document),'search device="*" room="kitchen"')
@@ -149,6 +193,9 @@ class AgentPresentationTests(unittest.TestCase):
         self.assertEqual(presentation_message('Moved the chart and added buttons, using typed layout actions as required.','Move this chart',True),'Moved the chart and added buttons.')
         self.assertEqual(presentation_message(raw,'Explain the query validation errors',True),raw)
         self.assertEqual(presentation_message(raw,'Build this dashboard',False),raw)
+        internal='Updated object IDs. Overview compares totals. Details shows the selected queue. Binding references are now correct.'
+        self.assertEqual(presentation_message(internal,'Build two pages',True),'Overview compares totals. Details shows the selected queue.')
+        self.assertEqual(presentation_message(internal,'Explain the object IDs and references',True),internal)
 
 class ScopeIntentTests(unittest.TestCase):
     def test_supported_explicit_creation_windows_and_ambiguous_comparisons(self):

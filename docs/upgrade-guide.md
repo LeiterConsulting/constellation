@@ -1,59 +1,59 @@
-# Updating Constellation
+# Update and recover Constellation
 
-Constellation ships as one Splunk app. Provider access, discovery, retrieval and authoring run inside its current-user REST handler. Updates must not introduce an external service or require users to migrate their dashboards to a different platform.
+This guide covers Constellation 1.x app updates. Check the qualified rollback paths before opening newer drafts in an earlier version.
 
-## Change the smallest boundary
+## Before updating
 
-| Change | Primary modules | Required evidence |
-| --- | --- | --- |
-| New Splunk release or feature boundary | `compatibility.py`, `contracts/studio_capabilities.json`, environment checks in `search_service.py` | Tests below/at the version boundary and with missing capabilities; live fixture on the new release. A minimum-version rule does not qualify every future release. |
-| Studio visualization, input or interaction | `studio_contract.py`, `studio_features.py`, `authoring_actions.py`, frontend renderer | Lossless round-trip of untouched/unknown properties, invalid-edit rejection, preview and native Studio rendering/behavior. Add typed actions when they remove fragile model encoding. |
-| SPL/SPL2 execution surface | `data_service.py`, `search_service.py` | Current-user permissions, selected scope/time, bounded execution, schema-only model feedback and native query-time parity. Keep ad hoc SPL2 separate from module/view discovery. |
-| New provider/model or modality | `provider_service.py`, `provider_adapters.py`, `model_capabilities.py` | Provider-native message/response fixtures, model discovery, unsupported-file rejection before transmission, live connection and edit. Other providers and saved drafts remain unchanged. |
-| Better retrieved guidance | `contracts/knowledge.json`, `knowledge_service.py` | Source attribution, version filtering, bounded retrieval and deterministic retrieval fixtures. Guidance cannot grant tool permissions. No runtime downloading or external index is needed. |
-| Recovery limits and search evidence | `recovery_service.py`, `token_service.py`, `data_service.py` | Bounded model/query attempts, per-turn cache reuse, schema-only evidence, safe token substitution and failure atomicity. No global result cache or autonomous permission escalation. |
-| Pages, navigation and focus | `page_service.py`, `authoring_intent.py`, `authoring_actions.py`, `pages.ts`, `ElementFocus.tsx` | Native page/action readback, owner-restricted app links, purpose migration and public renderer API use. Keep draft focus metadata outside native Studio JSON. |
-| Factual agent feedback | `agent_feedback.py`, orchestration in `agent_service.py` | Test claims against verified metadata and pass controlled feedback through the bounded repair loop. Preserve the original user goal for retries; expose validation notes without returning raw provider output or event values. |
-| Draft/session format | `draft_migrations.py`, `draft_service.py`, `drafts.ts` | Increment the schema version; add sequential, deterministic migration fixtures for older snapshots, unknown-property preservation, failure atomicity and future-version rejection. Never rewrite a newer snapshot with an older app. |
-| Persistence backend | `draft_service.py`, `dashboard_library.py`, `useDraftPersistence.ts` | Preserve public snapshot/revision contracts, owner isolation, conflict handling, retry idempotency and recoverable Trash. Keep provider secrets and search-result caches outside snapshots. |
+1. Record the installed Constellation/Splunk/Studio/provider versions.
+2. Retain the exact current installer and its checksum.
+3. Back up owned drafts/conversations, native dashboards, administrator configuration and encrypted credential storage through the approved Splunk backup process. Preserve its ACLs and encryption context; never place credentials in a distributable package.
+4. Wait for drafts to save and finish or stop active authoring.
+5. Review the destination release's [support scope](support-policy.md) and [validation](validation.md).
 
-Paths in the table are relative to `splunk/constellation/bin/` or `src/` as appropriate. These are concrete module boundaries, not promises that an untested future release will need no code changes.
+Removing the app or its private configuration can remove drafts, pending attachments, history and Trash. An exported native dashboard or portable file is not a complete draft/conversation backup.
 
-## Preserve existing work
+## Install the update
 
-Draft format 2 stores the native Studio definition and conversation sidecar separately. The migration accepts unversioned snapshots by adding missing session defaults, then upgrades format 1 by adding an empty page-purpose sidecar; it rejects a future schema without writing it. Add future migrations as explicit steps and test the oldest retained format through the full sequence.
+Use **Install app from file** in Splunk app management and deliberately select its update option. Follow the instance's restart indication, then refresh old workspace tabs.
 
-Studio edits are atomic against the supplied document revision. Targeted changes retain unmentioned native properties, stable IDs, pages, data sources and working interactions. Typed absolute-layout actions compile to the stable set/remove contract, avoiding a client protocol migration. Placement checks reject newly introduced collisions between ordinary data charts while retaining unchanged imported overlaps and conditional/decorative layers.
+Constellation 1.0 retains **draft schema 3** and **portable format 5**. No credential, draft, media or native-view migration runs for the qualified 0.43-to-1.0 path. Content-derived browser/handler names prevent stale assets and workers, but a version label alone does not prove the new runtime loaded.
 
-Draft saves serialize per document, use compare/write revision checks and show their status. A conflict keeps local work available to save as a separate draft. Reopening reruns enabled searches and never silently replays interrupted inference. Draft deletion is recoverable; deleting a managed private native dashboard stores its complete XML before removal. A native restore refuses to overwrite an existing view ID.
+Version 1.0.1 also retains schema 3 and portable format 5. Its optional save receipts are metadata beside the snapshot, not new conversation fields. Older records need no migration; receipts must match the stored revision and content before they are used. The 1.0.0-to-1.0.1 update was checked on both recorded Enterprise targets without a restart. Follow your own instance's restart indication and refresh old workspace tabs. The [1.0.1 qualification](validation.md#101--october-30-2026) is separate from the earlier 1.0 rollback cycle.
 
-Storage currently uses per-user `constellation_drafts.conf`, with a declared reload trigger and search-head replication inclusion. A local file lock serializes revision checks on one search head. Replication is not cross-member compare-and-swap: qualify or replace that coordination before claiming search-head-cluster concurrency. Drafts/Trash share a 200-record limit; each snapshot has an 11.5 MB bound. Pending attachments retain the existing two-file, 4 MB-per-file limits.
+## Verify after updating
 
-## Delivery checks
+Version 1.0.2 also retains schema 3, portable format 5 and the existing credential permissions. Larger initial-board planning requires no stored-document migration. Existing definitions and conversations are preserved. The [1.0.2 qualification](validation.md#102--october-30-2026) records the update checks separately from 1.0.1.
 
-Run the Python suite under supported Python 3.9 and 3.13, frontend tests, TypeScript/production build and deterministic packaging. Run AppInspect against the exact archive before deployment. Zero local errors/failures is required; review warnings separately and do not describe local inspection as Splunk Cloud certification.
+Constellation 1.1.0 retains draft schema 3, portable format 5, and the pilot's v1 MCP routes. For an update from the preview, retain the existing caller-owned drafts, dashboards, receipt store, and pilot settings. Check the enabled catalog against the separate registration JSON after updating. Follow the [registration procedure](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools) for any missing entry.
 
-Exercise changed behavior on the target Splunk/Studio versions: create from a real dataset, refine conversationally, refresh/reopen, inspect save state, save a private native copy, read it back and check native rendering. Retest providers and attachments when their adapters/contracts change. Preserve synthetic fixtures as synthetic evidence and label bounded live counts as potentially incomplete.
+Constellation 1.1.1 adds missing MCP tools during app reload when Splunk MCP Server is ready. It keeps existing catalog entries and their enabled states. After an update, check the three entries under **Splunk MCP Server → Tools**. The [runbook](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools) covers late MCP Server installation and registration retries.
 
-The package content hash includes bundled Python and JSON contracts. Guidance/version-only updates therefore receive a fresh handler entry and do not depend on restarting Splunk to discard a stale worker. Existing credentials are retained through their restricted Splunk storage path; never package local configuration or keys.
+Constellation 1.1.2 uses the worker’s existing trust settings by default for direct OpenAI. Administrators can provision and test a managed CA bundle on the search head. Saving the trust selection affects newly started direct OpenAI requests. The MCP v1 contract is unchanged. [OpenAI certificate trust](providers.md#openai-certificate-trust) · [1.1.2 verification](validation.md#112-build-73)
 
-## Recovery and page contracts in 0.7.0
+The 1.1.0 release record identifies the exact final-package upgrade test. The preceding preview.2 upgrade also preserved MCP entries, pilot settings, receipts, and private artifacts. Chat and Report both created dashboards on that build. [Upgrade evidence](validation.md#110-build-71) · [Preview.2 walkthrough](validation.md#published-package-upgrade--november-23-2026)
 
-Recovery is request-local: at most three model calls and sixteen unique preview checks, with a 120-second budget checked between operations. Individual provider calls keep their own timeouts, so the budget does not preempt an in-flight call. Good and failed query checks are cached only for the turn. One metadata refresh follows the first validation failure. Native search errors become allowlisted diagnostic categories, without forwarding raw error bodies, event values or credentials. Validation and output failures can be repaired; authentication, transport and provider availability failures return safely without blind retries. No query scope or time range is widened automatically.
+As an intended ordinary author:
 
-Typed `page` actions extend the existing layout compiler with a purpose sidecar and explicit item movement; typed `button` actions atomically create/place native navigation inputs; typed `link` actions compile to native setToken/switchToTab handlers. The client still receives atomic native set/remove operations. Page purposes live in draft schema 2, not exported Studio JSON. A schema-1 client cannot write schema-2 records. Unknown future formats remain readable in the listing but cannot be overwritten.
+1. Reopen a draft and its conversation, brief, page/input state and pending files.
+2. Inspect a selected source and refresh its bounded preview.
+3. Make one focused edit and verify unrelated work remains.
+4. Confirm provider settings and the selected connection still work.
+5. Save a new private native copy and inspect it in Studio.
 
-Element selection uses public Dashboard Framework DOM/canvas APIs and a temporary accessible overlay. Normal drilldowns remain available outside selection mode. All inputs and pages remain selectable in the keyboard-accessible focus list; exact overlay targeting of grid/global inputs is not qualified. Private app links use draft/tab/focus parameters and discard form token values. They do not grant sharing rights. Native Studio supports page navigation and tokens; the app-specific element outline/scroll is not a native Studio deep-link guarantee.
+Do not use a passing administrator test as ordinary-user permission evidence.
 
-Observable page postconditions reject explicit chart moves that leave duplicate placements, and navigation requests/claims without placed native buttons. These are narrow deterministic checks for explicit requests, not a general proof that every natural-language goal was met. Typed button positions are checked against page bounds; collisions use the next clear vertical position, preserving chart rectangles and growing the bounded canvas when needed. Geometry is a placement hint; exact placement remains available through native layout edits. Field-specific link updates retain handlers for other fields, and repeated updates replace only their own focus/destination tokens. Current filter values are mirrored into the preview clone to survive Framework default-token precedence; native export defaults remain unchanged.
+## Rollback limits
 
+The recorded app-update cycle was **0.43 → 1.0 → 0.43 → 1.0** on the two qualified single-head targets. Exact draft/history/conversation/pending-file/token/native/preference preservation passed. **0.43 was an unpublished qualification baseline, not a release download.** This does not qualify rollback to the published 0.34 archive, an arbitrary older version, a fresh server or SHC.
 
-## 0.7.1 journey fixes
+Use an administrator-approved recovery plan and retained compatible archive/backups. Do not install an older writer against newer records unless that exact schema path is qualified. Schema-2 writers are not compatible rollback targets for schema-3 drafts; future-schema snapshots are rejected rather than rewritten.
 
-Opening a working draft now uses the explicit `drafts/open` operation: it validates ownership/schema/trash state, records the last-opened preference, and preserves the snapshot revision and conversation. Read remains read-only for diagnostics. The client uses open for library selection and explicit private links.
+Restore through normal Splunk administration, inspect uncertain writes before repeating them and never replay inference as part of recovery. Trash/version history help with app-level mistakes but do not replace platform backups.
 
-Direct blank-canvas requests infer a single supported rolling time window (15 minutes, hour, day or week) before profiling when no explicit data context was selected. Explicit UI scope wins, and comparison/ambiguous windows are not inferred. `scope_intent.py` owns that boundary independently of provider adapters.
+## Maintainer changes
 
-Presentation edits reuse preview results through the existing query/language/range cache; new/changed query keys still execute, and explicit Refresh clears the cache. Build reuses the current UI field profile while authoring independently revalidates server-side. Its progress copy distinguishes inspection from dashboard generation. One-shot search pagination requests `count=200` in the POST body, alongside the execution cap, to match its enforced output budget; putting it only in the query string still returns 100 rows on both labs.
+Keep provider adapters, compatibility rules, query guards, native editing and draft migrations modular. Schema changes need explicit sequential migrations, unknown-property preservation, future-version refusal and qualified rollback instructions. Changes to authority or vendor resolution require renewed security checks.
 
-Placement checks protect in-canvas inputs from changed chart rectangles. Typed navigation buttons reserve at least 80 pixels of height for Studio's input wrapper, preventing clipped labels. New or repositioned native button rectangles are checked against that same minimum; unchanged imported layouts remain intact. Recovered chat messages omit known compiler mechanics unless the user requests technical details; Activity retains validation feedback.
+See [architecture](architecture.md), [development](development.md) and the preserved [versioned upgrade contracts](reference/upgrade-contracts.md) for detailed module-level invariants.
+
+**Next:** [Installation](installation.md) · [Troubleshooting](troubleshooting.md) · [Release evidence](validation.md)

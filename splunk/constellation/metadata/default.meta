@@ -12,3 +12,29 @@ export = none
 [constellation_drafts]
 access = read : [ ], write : [ ]
 export = none
+
+[constellation_connections]
+access = read : [ ], write : [ ]
+export = none
+
+[constellation_aitk]
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[constellation_aitk/inference]
+owner = nobody
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[constellation_mcp_pilot]
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[constellation_openai_tls]
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[constellation_openai_tls/trust]
+owner = nobody
+access = read : [ admin ], write : [ admin ]
+export = none

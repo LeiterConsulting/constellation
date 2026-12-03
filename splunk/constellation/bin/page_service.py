@@ -6,14 +6,42 @@ from provider_service import ProviderError
 
 
 LINK_ACTION = {'type': 'object', 'properties': {
-    'op': {'type': 'string', 'enum': ['link']}, 'sourceId': {'type': 'string'},
-    'pageId': {'type': 'string'}, 'targetId': {'type': 'string'},
+    'op': {'type': 'string', 'enum': ['link']},
+    'sourceId': {'type': 'string', 'description': 'The origin table/chart/input ID.'},
+    'pageId': {'type': 'string', 'description': 'DESTINATION layout ID to open, never the source element page.'},
+    'targetId': {'type': 'string', 'description': 'An ELEMENT ID placed on the destination page to focus, or empty. Never a layout ID.'},
     'field': {'type': 'string'}, 'token': {'type': 'string'}},
     'required': ['op', 'sourceId', 'pageId', 'targetId', 'field', 'token'], 'additionalProperties': False}
 
 # Studio's absolute input wrapper includes label spacing and padding even when
 # a button has no separate input title. Smaller rectangles clip its label.
 BUTTON_MIN_HEIGHT = 80
+PAGE_META_ACTION = {'type':'object','properties':{
+    'op':{'type':'string','enum':['pageMeta']},'layoutId':{'type':'string'},
+    'label':{'type':'string','minLength':1,'maxLength':200},'purpose':{'type':'string','maxLength':1200}},
+    'required':['op','layoutId','label','purpose'],'additionalProperties':False}
+
+
+def focused_page_meta(prompt,document,focus,attachments):
+    if attachments or focus.get('kind')!='page'or not re.search(r'\b(?:rename|purpose)\b',prompt,re.I):return None
+    positive=re.sub(r'\b(?:do not|don.t|never)\b[^.!?]*','',prompt,flags=re.I)
+    if re.search(r'\b(?:add|create|build|remove|move|resize|delete|calculate|filter|retarget)\b',positive,re.I):return None
+    schema=copy.deepcopy(PAGE_META_ACTION);schema['properties']['layoutId']['enum']=[focus['id']]
+    return schema
+
+
+def compile_page_meta(document,action):
+    if not isinstance(action,dict)or set(action)!=set(PAGE_META_ACTION['required'])or action.get('op')!='pageMeta':raise ProviderError('Use pageMeta with layoutId, label and purpose.')
+    if not isinstance(action['label'],str)or not 1<=len(action['label'].strip())<=200 or not isinstance(action['purpose'],str)or len(action['purpose'])>1200:raise ProviderError('Give the page a concise name and purpose.')
+    matches=[i for i,tab in enumerate(document.get('layout',{}).get('tabs',{}).get('items',[]))if tab.get('layoutId')==action['layoutId']]
+    if len(matches)!=1:raise ProviderError('Choose exactly one existing page ID; pageMeta does not create or move pages.')
+    return {'op':'set','path':'/layout/tabs/items/'+str(matches[0])+'/label','value':json.dumps(action['label'])}
+
+
+def button_label_width(label):
+    """Conservative default-font room for a literal native button label."""
+    if not isinstance(label, str) or not label or '$' in label: return 0
+    return 48 + sum(8 if ord(char) < 128 else 16 for char in label)
 
 
 def validate_purposes(purposes, document):
@@ -26,7 +54,7 @@ def validate_purposes(purposes, document):
 def proposed_purposes(actions, previous, document):
     result = {key: value for key, value in previous.items() if key in document.get('layout', {}).get('layoutDefinitions', {})}
     for action in actions:
-        if action.get('op') == 'page': result[action['layoutId']] = action['purpose']
+        if action.get('op') in ('page','pageMeta'): result[action['layoutId']] = action['purpose']
     return validate_purposes(result, document)
 
 
@@ -57,8 +85,15 @@ def compile_link(document, action):
     root = 'visualizations' if source_id in document.get('visualizations', {}) else 'inputs'
     source = document.get(root, {}).get(source_id)
     if not source: raise ProviderError('The navigation source element does not exist.')
+    # Normalize the exact origin-page/destination-page alias emitted by some
+    # providers. A real element with the same ID makes this ambiguous: retain
+    # the normal strict element check in that case. Intent checks still run.
+    if (target_id in layouts and target_id not in document.get('visualizations', {})
+            and target_id not in document.get('inputs', {})
+            and any(item.get('item') == source_id for item in layouts[page_id].get('structure', []))):
+        page_id, target_id = target_id, ''
     if target_id and not any(item.get('item') == target_id for item in layouts[page_id].get('structure', [])):
-        raise ProviderError('Place the navigation target element on the destination page before linking it.')
+        raise ProviderError('Navigation from ' + source_id[:100] + ': targetId=' + target_id[:100] + ' must be an ELEMENT placed on destination pageId=' + page_id[:100] + '. To open a page, put its layout ID in pageId and use targetId="".')
     field, token = action['field'], action['token']
     if bool(field) != bool(token) or (token and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', token)) or any(c in field for c in '$[]'):
         raise ProviderError('A field link needs both a valid row field and a safe destination token name.')
@@ -102,9 +137,10 @@ def compile_button(document, action):
     if any(type(value) is not int or not (0 if key in ('x','y') else 1) <= value <= 20000 for key,value in position.items()):
         raise ProviderError('Button positions require nonnegative integer x/y and positive w/h.')
     position['h'] = max(BUTTON_MIN_HEIGHT, position['h'])
+    position['w'] = max(button_label_width(action['label']), position['w'])
     options = page.get('options', {})
-    if position['x'] + position['w'] > options.get('width', 1200) or position['y'] + position['h'] > options.get('height', 800):
-        raise ProviderError('Fit the navigation button inside its page dimensions.')
+    if position['x'] + position['w'] > options.get('width', 1200):
+        raise ProviderError('Fit navigation button ' + action['id'][:120] + ' within the width of page ' + action['pageId'][:120] + '. Its x=' + str(position['x']) + ' and minimum label width=' + str(position['w']) + ' require page width at least ' + str(position['x'] + position['w']) + ', or move x to at most ' + str(max(0, options.get('width',1200) - position['w'])) + '. Preserve other item positions and validate overlaps.')
     occupied = []
     for entry in page.get('structure', []):
         if entry.get('item') == action['id']: continue

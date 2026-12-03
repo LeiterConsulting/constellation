@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { applyEdit, applyEdits, createStarter, previewDefinition, toStudioXml, validateDefinition } from './document';
 
 describe('Studio document boundaries', () => {
+  it('explains failed and native-only previews without altering saved searches', () => {
+    const definition = createStarter();
+    definition.dataSources!.ds_external = { type: 'ds.search', options: { query: 'index=fixture | stats count' } };
+    definition.visualizations.viz_trend.dataSources = { primary: 'ds_external' };
+    expect(previewDefinition(definition, {}, undefined, { ds_external: 'Search preview failed. Refresh searches to retry.' }).visualizations.viz_trend.options?.markdown).toContain('failed');
+    definition.dataSources!.ds_external.type = 'ds.spl2.view';
+    expect(previewDefinition(definition).visualizations.viz_trend.options?.markdown).toContain('native Studio');
+    expect(definition.dataSources!.ds_external.options?.query).toBe('index=fixture | stats count');
+    expect(definition.visualizations.viz_trend.type).not.toBe('splunk.markdown');
+  });
   it('commits model edits atomically and rejects stale batches', () => {
     const revision = { number: 3, definition: createStarter() };
     const changed = applyEdits(revision, 3, [{ type: 'rename', title: 'Healthy' }, { type: 'compare' }]);
@@ -44,10 +54,21 @@ describe('Studio document boundaries', () => {
     definition.visualizations.viz_trend.eventHandlers = [{ type: 'drilldown.customUrl', options: { url: 'https://example.com' } }];
     const preview = previewDefinition(definition);
     expect(preview.dataSources!.ds_external.type).toBe('ds.test');
-    expect(preview.dataSources!.ds_external.options?.errorLevel).toBe('info');
+    expect(preview.dataSources!.ds_external.options?.error).toBeUndefined();
     expect(definition.dataSources!.ds_external.type).toBe('ds.search');
     expect(preview.visualizations.viz_trend.eventHandlers).toEqual([]);
     expect(definition.visualizations.viz_trend.eventHandlers).toHaveLength(1);
+  });
+  it('shows a waiting panel for missing results without changing the exported chart', () => {
+    const definition = createStarter();
+    definition.dataSources!.ds_external = { type: 'ds.search', options: { query: 'index=main | stats count' } };
+    definition.visualizations.viz_trend.dataSources = { primary: 'ds_external' };
+    const preview = previewDefinition(definition);
+    expect(preview.visualizations.viz_trend.type).toBe('splunk.markdown');
+    expect(preview.visualizations.viz_trend.options?.markdown).toContain('pending');
+    expect(definition.visualizations.viz_trend.type).not.toBe('splunk.markdown');
+    const populated = previewDefinition(definition, { ds_external: { fields: [{ name: 'count' }], columns: [['5']] } });
+    expect(populated.visualizations.viz_trend.type).toBe(definition.visualizations.viz_trend.type);
   });
   it('escapes XML text and safely splits CDATA terminators', () => {
     const definition = { ...createStarter(), title: '<a>&"', description: ']]>' };
@@ -80,6 +101,18 @@ describe('Studio document boundaries', () => {
     expect(preview.visualizations.viz_trend.containerOptions).toEqual(definition.visualizations.viz_trend.containerOptions);
     expect(preview.visualizations.viz_trend.eventHandlers).toEqual(definition.visualizations.viz_trend.eventHandlers);
   });
+  it('keeps local unset-token interactions while blocking external navigation', () => {
+    const definition = createStarter();
+    const handlers = [
+      { type: 'drilldown.unsetTokens', options: { tokenNames: ['selected_device'] } },
+      { type: 'drilldown.resetTokens', options: { tokenNames: ['selected_device'] } },
+      { type: 'drilldown.customUrl', options: { url: 'https://example.com' } },
+    ];
+    definition.visualizations.viz_trend.eventHandlers = handlers;
+    const preview = previewDefinition(definition);
+    expect(preview.visualizations.viz_trend.eventHandlers).toEqual(handlers.slice(0, 2));
+    expect(definition.visualizations.viz_trend.eventHandlers).toHaveLength(3);
+  });
 
 });
 
@@ -89,5 +122,14 @@ describe('preview filter continuity',()=>{
     const preview=previewDefinition(definition,{}, {default:{device:'Freezer Temp Monitor'}});
     expect(preview.defaults).toEqual({tokens:{default:{device:{value:'Freezer Temp Monitor'}}}});
     expect(definition.defaults).toEqual({tokens:{default:{device:{value:'*'}}}});
+  });
+  it('keeps an explicitly unset token unset across renderer initialization without losing reset defaults', () => {
+    const definition = createStarter();
+    definition.defaults = { tokens: { default: { choice: { value: 'A' } } } };
+    definition.inputs = { choice: { type: 'input.dropdown', options: { token: 'choice', defaultValue: 'A', items: [{ label: 'A', value: 'A' }] } } };
+    const preview = previewDefinition(definition, {}, { default: {} });
+    expect(preview.defaults).toEqual({ tokens: { default: { choice: { value: null } } } });
+    expect((preview.inputs as Record<string, { options: Record<string, unknown> }>).choice.options).not.toHaveProperty('defaultValue');
+    expect((definition.inputs as Record<string, { options: Record<string, unknown> }>).choice.options.defaultValue).toBe('A');
   });
 });

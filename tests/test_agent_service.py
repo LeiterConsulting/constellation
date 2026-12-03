@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'splunk/constellation/bin'))
 from provider_service import ProviderError, ProviderService
@@ -73,6 +74,20 @@ class StudioAgentTests(unittest.TestCase):
             document = {'visualizations': {}, 'layout': {'type': 'grid'}, 'dataSources': sources}
             with self.assertRaises(ProviderError): validate_document(document)
 
+    def test_layout_feedback_identifies_all_missing_and_available_ids_atomically(self):
+        document = {'visualizations': {'actual_chart': {'type': 'splunk.markdown', 'options': {'markdown': 'private fixture text'}}},
+                    'inputs': {'actual_button': {'type': 'input.button'}},
+                    'layout': {'layoutDefinitions': {
+                        'overview': {'type': 'absolute', 'structure': [{'item': 'wrong_chart'}]},
+                        'details': {'type': 'absolute', 'structure': [{'item': 'wrong_button'}]}}}}
+        before = copy.deepcopy(document)
+        with self.assertRaises(ProviderError) as caught: validate_document(document)
+        feedback = str(caught.exception)
+        for identifier in ('overview: wrong_chart', 'details: wrong_button', 'actual_chart', 'actual_button'):
+            self.assertIn(identifier, feedback)
+        self.assertNotIn('private fixture text', feedback)
+        self.assertEqual(document, before)
+
     def test_sample_and_search_result_rows_do_not_enter_model_context(self):
         document = copy.deepcopy(STARTER)
         document['dataSources']['ds_requests']['state'] = {'rows': ['private-result']}
@@ -114,6 +129,37 @@ class StudioAgentTests(unittest.TestCase):
         with self.assertRaises(ProviderError): AgentService(ProviderService(Store(), client), Runtime()).assist(self.body())
         self.assertEqual(len(client.calls), 3)
 
+    def test_bounded_repair_retains_typed_output_and_recovery_limit_reasons(self):
+        provider = ProviderService(Store())
+        service = AgentService(provider, Runtime())
+        incomplete = {'status': 'incomplete', 'incomplete_details': {'reason': 'max_output_tokens'}}
+        with patch.object(provider, 'complete', return_value=incomplete) as complete, \
+                self.assertRaises(ProviderError) as error:
+            service.assist(self.body())
+        self.assertEqual(complete.call_count, 3)
+        self.assertEqual(error.exception.code, 'studio_validation')
+        self.assertEqual(error.exception.authoring_reason, 'model_output_limit')
+        good = self.result([change('/title', 'Healthy')])
+        client = Client([good])
+        service = AgentService(ProviderService(Store(), client), Runtime())
+        with patch('agent_service.validate_features', side_effect=ProviderError('Search budget exhausted.', 422, 'recovery_budget')), \
+                self.assertRaises(ProviderError) as error:
+            service.assist(self.body())
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(error.exception.code, 'studio_validation')
+        self.assertEqual(error.exception.authoring_reason, 'recovery_budget')
+
+    def test_selected_source_error_preserves_the_original_code_and_a_safe_reason(self):
+        client = Client([])
+        service = AgentService(ProviderService(Store(), client), Runtime())
+        with patch('agent_service.DataService.profile',
+                   side_effect=ProviderError('Synthetic native diagnostic.', 422, 'preview_failed')), \
+                self.assertRaises(ProviderError) as error:
+            service.assist(self.body(dataContext={'index': 'fixture_index', 'earliest': '-24h'}))
+        self.assertEqual(client.calls, [])
+        self.assertEqual(error.exception.code, 'preview_failed')
+        self.assertEqual(error.exception.authoring_reason, 'source_unavailable')
+
     def test_newer_visualization_is_not_added_to_older_target(self):
         bad = self.result([change('/visualizations/viz_network', {'type': 'splunk.networkgraph'})])
         client = Client([bad, bad, bad])
@@ -138,18 +184,16 @@ class SearchGuardTests(unittest.TestCase):
 
     def test_live_search_requests_have_enforced_server_side_limits(self):
         runtime = SearchService('fixture-user', 'fixture-session')
-        calls = []
-        def request(path, method, fields):
-            calls.append((path, method, fields))
-            return {'results': [{'count': '3'}], 'fields': [{'name': 'count'}]}
-        runtime.request = request
+        from test_preview_jobs import JobRuntime
+        runtime = JobRuntime(rows=3)
         result = runtime.preview({'query': '| makeresults count=3 | stats count', 'max_time': 999, 'earliest_time': '0'})
-        self.assertEqual(calls[0][2]['max_time'], '5')
-        self.assertEqual(calls[0][2]['earliest_time'], '-15m')
-        self.assertEqual(calls[0][2]['max_count'], '200')
-        self.assertEqual(calls[0][2]['adhoc_search_level'], 'fast')
-        self.assertNotIn('search_mode', calls[0][2])
-        self.assertEqual(result['results'], [{'count': '3'}])
+        fields = runtime.calls[0][2]
+        self.assertEqual(fields['max_time'], '5')
+        self.assertEqual(fields['earliest_time'], '-15m')
+        self.assertEqual(fields['max_count'], '201')
+        self.assertEqual(fields['adhoc_search_level'], 'fast')
+        self.assertNotIn('search_mode', fields)
+        self.assertEqual(result['state'], 'complete')
 
 
 
@@ -176,13 +220,15 @@ class NewDashboardTests(unittest.TestCase):
         client=Client([{'message':'Ready','changes':[],'suggestions':[self.proposal()]}])
         reply=AgentService(ProviderService(Store(),client),Runtime()).assist({'prompt':'Help shape this idea','revision':0,'definition':self.blank()})
         self.assertEqual(reply['suggestions'],[self.proposal()['prompt']])
-    def test_invalid_proposals_are_repaired_once_and_duplicates_are_removed(self):
+    def test_invalid_optional_suggestions_are_rejected_without_repair_and_duplicates_are_removed(self):
         from prompt_suggestions import normalize_suggestions
         self.assertEqual(normalize_suggestions([self.proposal(),self.proposal()]),[self.proposal()])
         invalid=dict(self.proposal(),label='x'*61)
         client=Client([{'message':'Ready','changes':[],'suggestions':[invalid]}, {'message':'Ready','changes':[],'suggestions':[self.proposal()]}])
         reply=AgentService(ProviderService(Store(),client),Runtime()).assist({'prompt':'Help shape this idea','revision':0,'definition':self.blank(),'suggestionFormat':'cards'})
-        self.assertTrue(reply['repaired']);self.assertEqual(len(client.calls),2)
+        self.assertFalse(reply['repaired']);self.assertEqual(len(client.calls),1)
+        self.assertEqual(reply['suggestions'],[])
+        self.assertIn('Omitted invalid optional next-step suggestions',reply['activity'])
         self.assertNotIn('fixture-secret',json.dumps(client.calls))
 
     def test_chart_labels_use_native_root_properties_and_preserve_unchanged_legacy(self):

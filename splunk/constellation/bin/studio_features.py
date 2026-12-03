@@ -1,6 +1,18 @@
 """Native Studio interaction contract, validated without executing expressions."""
 import re
+from compatibility import version_tuple
 from provider_service import ProviderError
+from table_cells import validate_table_options
+from native_options import validate_options
+from studio_versions import validate_native_version
+from native_inputs import validate_input_dependencies
+from studio_inventory import INVENTORY
+
+
+def supports_event(pattern, event):
+    expression = ''.join('[A-Za-z0-9_.-]+' if part.startswith('<') else re.escape(part)
+                         for part in re.split(r'(<[^>]+>)', pattern))
+    return re.fullmatch(expression, event) is not None
 
 
 def feature_contract():
@@ -18,6 +30,7 @@ def feature_contract():
 
 def validate_features(document, previous, environment):
     """Check changed native interactions; retain future/unknown existing features."""
+    validate_input_dependencies(document, previous)
     expressions = document.get('expressions', {})
     if not isinstance(expressions, dict): raise ProviderError('Studio expressions must be an object.')
     for group in ('conditions', 'eval'):
@@ -57,6 +70,27 @@ def validate_features(document, previous, environment):
         for key, item in document.get(root, {}).items():
             if not isinstance(item, dict): raise ProviderError('Studio items must be objects.')
             before = previous.get(root, {}).get(key, {})
+            if root in ('visualizations', 'inputs'):
+                validate_options(item, before)
+                validate_native_version(item, before, environment.get('version', ''))
+            if root == 'dataSources' and item.get('type') == 'ds.savedSearch' and item != before:
+                options, old_options = item.get('options', {}), before.get('options', {})
+                if not isinstance(options.get('ref'), str) or not options['ref'].strip():
+                    raise ProviderError('A native report source needs its exact options.ref name.', 422, 'report_reference')
+                if 'app' not in options and item.get('type') != before.get('type'):
+                    raise ProviderError('Set options.app to the report app so the reference survives saving into another app.', 422, 'report_reference')
+                for name in ('query', 'name'):
+                    if name in options and options[name] != old_options.get(name):
+                        raise ProviderError('Native ds.savedSearch uses ref/app, not options.' + name + '. Edit a ds.chain suffix to transform report output; the original report is not changed.', 422, 'report_reference')
+            if root == 'visualizations' and item.get('type') == 'splunk.table':
+                options, old_options = item.get('options', {}), before.get('options', {})
+                validate_table_options(options, old_options, environment)
+                if 'formatTable' in options and ('formatTable' not in old_options or options['formatTable'] != old_options['formatTable']):
+                    raise ProviderError('formatTable is an authoring action, not a native table option. Return an op:formatTable action using the selected table and its verified focusedSourceReceipt. For new tables or broader calculation edits, format output aliases with final SPL eval after aggregation. Do not save options.formatTable; Studio ignores it.')
+            if root == 'visualizations' and item.get('type') in INVENTORY['visualizations']:
+                options, old_options = item.get('options', {}), before.get('options', {})
+                if 'events' in options and options['events'] != old_options.get('events') and 'events' not in INVENTORY['visualizations'][item['type']]['options']:
+                    raise ProviderError('Event filters belong in eventHandlers[].options.events, not visualization options.events. Preserve chart options; add the requested native event handler only.', 422, 'native_event_location')
             if root == 'visualizations' and item.get('type', '').startswith('splunk.'):
                 for label in ('title', 'description'):
                     value = item.get('options', {}).get(label)
@@ -97,18 +131,37 @@ def validate_features(document, previous, environment):
                     if visibility.get(mode + 'WhenConditions', 'all-true') not in ('all-true', 'any-true'):
                         raise ProviderError('Visibility conditions use all-true or any-true matching.')
             handlers = item.get('eventHandlers', [])
-            if handlers != before.get('eventHandlers', []):
+            if handlers != before.get('eventHandlers', []) or (root == 'visualizations' and item.get('type') != before.get('type')):
                 if not isinstance(handlers, list) or len(handlers) > 50: raise ProviderError('Use up to 50 event handlers per Studio item.')
                 for handler in handlers:
                     if not isinstance(handler, dict) or not isinstance(handler.get('type'), str) or not isinstance(handler.get('options', {}), dict):
                         raise ProviderError('Each Studio event handler needs a type and options.')
                     options = handler.get('options', {})
+                    if root == 'visualizations' and (item.get('type') != before.get('type') or handler not in before.get('eventHandlers', [])) and item.get('type') in INVENTORY['visualizations']:
+                        events = INVENTORY['visualizations'][item['type']]['events']
+                        if not events:
+                            raise ProviderError('This native visualization does not support interactions. Keep existing imported handlers; use an adjacent supported chart or button for new navigation.', 422, 'native_event')
+                        requested = options.get('events', [])
+                        if not isinstance(requested, list) or any(not isinstance(event, str) or not any(supports_event(pattern, event) for pattern in events) for event in requested):
+                            raise ProviderError('Choose events supported by native ' + item['type'] + ': ' + ', '.join(events)[:400], 422, 'native_event')
                     if handler['type'] == 'drilldown.switchToTab' and options.get('tabId') not in layouts:
                         raise ProviderError('A tab action refers to a missing Studio layout.')
                     if handler['type'] == 'drilldown.setToken':
                         tokens = options.get('tokens')
                         if not isinstance(tokens, list) or any(not isinstance(token, dict) or not isinstance(token.get('token'), str) or not token['token'] or not ('value' in token or 'key' in token) for token in tokens):
                             raise ProviderError('Token actions need token names and a value or event key.')
+                    if handler['type'] in ('drilldown.resetTokens', 'drilldown.unsetTokens'):
+                        if (handler['type'] == 'drilldown.unsetTokens' and version_tuple(environment.get('version', '')) < (10, 4)
+                                and handler not in before.get('eventHandlers', [])):
+                            raise ProviderError('Native unsetTokens is qualified from Splunk 10.4. Preserve existing imported handlers; for this target use a reset to original defaults or an explicitly requested set-token value instead.', 422, 'native_handler_version')
+                        for field in ('tokenNames', 'tokenNamespaces'):
+                            names = options.get(field, [])
+                            if not isinstance(names, list) or any(not isinstance(name, str) or not name for name in names):
+                                raise ProviderError('Native reset/unset actions use tokenNames and tokenNamespaces arrays of nonempty names.')
+                        if any(field in options for field in ('tokens', 'token')):
+                            raise ProviderError('Native reset/unset actions use tokenNames, not tokens/token. Preserve the exact intended token scope.')
+                    if handler['type'] == 'drilldown.setTimeRange' and (not isinstance(options.get('token'), str) or not options['token']):
+                        raise ProviderError('A native time-range action needs options.token, the timerange token prefix.')
     # Deleting a referenced condition is an edit even when the panel is unchanged.
     removed = set(previous.get('expressions', {}).get('conditions', {})) - set(conditions)
     if removed:

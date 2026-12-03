@@ -46,6 +46,61 @@ class MemoryDrafts(DraftService):
 
 class DraftTests(unittest.TestCase):
     identifier = 'a' * 32
+    def test_verified_commit_survives_recent_pointer_failure_without_false_conflict(self):
+        class BrokenRecent(MemoryDrafts):
+            def set_active(self, identifier): raise ProviderError('synthetic pointer failure', 503)
+        store = BrokenRecent()
+        body = {'action': 'save', 'id': self.identifier, 'version': 0, 'writeId': 'b' * 32, 'state': blank()}
+        first = store.operation(body)
+        self.assertEqual(first['saveNotice'], 'recent_pointer_unavailable')
+        self.assertEqual(first['writeReceipt']['id'], body['writeId'])
+        body.update(version=1, writeId='c' * 32)
+        body['state']['prompt'] = 'A newer authorized edit'
+        self.assertEqual(store.operation(body)['version'], 2)
+
+    def test_unknown_post_commit_write_can_be_identified_and_retried_idempotently(self):
+        class LostReply(MemoryDrafts):
+            fail = True
+            def request(self, path, method='GET', fields=None, projection=False):
+                result = super().request(path, method, fields, projection)
+                if self.fail and method == 'POST' and fields and 'state' in fields:
+                    self.fail = False
+                    raise ProviderError('synthetic response loss', 503)
+                return result
+        store = LostReply()
+        body = {'action': 'save', 'id': self.identifier, 'version': 0, 'writeId': 'b' * 32, 'state': blank()}
+        with self.assertRaises(ProviderError) as failed: store.operation(body)
+        self.assertEqual(failed.exception.code, 'draft_write_uncertain')
+        self.assertEqual(failed.exception.draft_diagnostics, {'stage': 'write', 'expectedVersion': 0, 'writeId': 'b' * 32})
+        self.assertEqual(store.read(self.identifier)['writeReceipt']['id'], 'b' * 32)
+        self.assertEqual(store.operation(body)['version'], 1)
+        body['state']['prompt'] = 'Different work must use a new identity'
+        with self.assertRaises(ProviderError) as reused: store.operation(body)
+        self.assertEqual(reused.exception.code, 'draft_write_id_reused')
+        self.assertEqual(store.read(self.identifier)['state']['prompt'], blank()['prompt'])
+
+    def test_conflict_diagnostics_are_payload_free_and_legacy_writes_clear_receipts(self):
+        store = MemoryDrafts()
+        store.operation({'action': 'save', 'id': self.identifier, 'version': 0, 'writeId': 'b' * 32, 'state': blank()})
+        changed = blank(); changed['prompt'] = 'SYNTHETIC PRIVATE CONTENT'
+        with self.assertRaises(ProviderError) as conflict:
+            store.operation({'action': 'save', 'id': self.identifier, 'version': 0, 'writeId': 'c' * 32, 'state': changed})
+        self.assertEqual(conflict.exception.code, 'draft_conflict')
+        self.assertEqual(conflict.exception.draft_diagnostics['storedVersion'], 1)
+        self.assertNotIn('PRIVATE', json.dumps(conflict.exception.draft_diagnostics))
+        second = store.operation({'action': 'save', 'id': self.identifier, 'version': 1, 'state': changed})
+        self.assertNotIn('writeReceipt', second)
+    def test_listing_identifies_only_authenticated_owner_for_refresh_recovery(self):
+        self.assertEqual(MemoryDrafts(user='alice').listing()['owner'], 'alice')
+        self.assertEqual(MemoryDrafts(user='bob').listing()['owner'], 'bob')
+    def test_restored_recovery_records_still_count_toward_the_storage_bound(self):
+        store = MemoryDrafts()
+        for i in range(200):
+            store.entries[store.prefix + format(i, '032x')] = {'name': store.prefix + format(i, '032x'), 'acl': {'owner': store.user, 'app': 'constellation', 'sharing': 'user'}, 'content': {'restored_at': 'fixture-time'}}
+        self.assertEqual(store.listing()['retainedRecords'], 200)
+        self.assertEqual(store.listing()['drafts'], [])
+        with self.assertRaisesRegex(ProviderError, '200-record'): store.write('f' * 32, 0, blank())
+        self.assertEqual(len(store.entries), 200)
     def test_roundtrip_includes_conversation_prompt_tokens_context_and_pending_files(self):
         store, state = MemoryDrafts(), blank()
         state['attachments'] = [{'name': 'reference.png', 'data': 'data:image/png;base64,' + base64.b64encode(b'\x89PNG\r\n\x1a\nfixture').decode()}]
@@ -87,6 +142,17 @@ class DraftTests(unittest.TestCase):
         with self.assertRaises(ProviderError): validate_snapshot(dict(blank(), apiKey='fixture-secret'))
 
 
+def profile_fixture(runtime, body):
+    """Authored rows for the old metadata fixtures; no live data or endpoints."""
+    metadata = runtime.execute(body['query'], body.get('earliest', '-24h'))
+    entries = [item for item in metadata['results'] if 'field' in item]
+    count = max([int(item.get('count', 0)) for item in entries] or [0])
+    fields = [{'name': '_time'}] + [{'name': item['field']} for item in entries if item['field'] != '_time']
+    rows = [{'_time': str(1000 + row), **{item['field']: str(row + 1) if int(item.get('numeric_count', 0)) == int(item.get('count', 0)) else 'SYNTHETIC PRIVATE VALUE'
+             for item in entries if row < int(item.get('count', 0))}} for row in range(count)]
+    return {**{key: metadata[key] for key in ('state', 'evidence') if key in metadata}, 'fields': fields, 'results': rows}
+
+
 class DataRuntime:
     def __init__(self): self.calls = []
     def datasets(self): return {'indexes': [{'name':'fixture_index'}], 'status':'available'}
@@ -96,6 +162,7 @@ class DataRuntime:
         return {'results':[{'field':'duration','count':'20','numeric_count':'20','values':'PRIVATE EVENT VALUE'},
                            {'field':'host','count':'20','numeric_count':'0'}, {'field':'_raw','count':'20','numeric_count':'0'}]}
     def preview(self, body):
+        if body.get('fieldDiscovery') and ' | stats count' not in body['query']: return profile_fixture(self, body)
         self.calls.append(body)
         return {'fields':[{'name':'count'}], 'results':[{'count':'12'}]}
 
@@ -132,9 +199,10 @@ class DataGroundingTests(unittest.TestCase):
     def test_profile_uses_selected_scope_and_excludes_event_values(self):
         runtime = DataRuntime(); service = DataService(runtime)
         result = service.profile({'index':'fixture_index','sourcetype':'events" | rest /unsafe','earliest':'-24h'})
-        self.assertEqual(result['fields'], [{'name':'_time','numeric':True,'present':20},{'name':'duration','numeric':True,'present':20},{'name':'host','numeric':False,'present':20}])
+        self.assertEqual([{k:field[k] for k in ('name','numeric','present')} for field in result['fields']], [{'name':'_time','numeric':True,'present':20},{'name':'duration','numeric':True,'present':20},{'name':'host','numeric':False,'present':20}])
+        self.assertEqual(result['sampledRows'],20);self.assertTrue(all(field['coverage']['missing']==0 for field in result['fields']))
         self.assertNotIn('PRIVATE EVENT VALUE', json.dumps(result))
-        self.assertIn('maxvals=1', runtime.calls[0][0]); self.assertIn('\\"', runtime.calls[0][0])
+        self.assertNotIn('fieldsummary', runtime.calls[0][0]); self.assertIn('\\"', runtime.calls[0][0])
         with self.assertRaises(ProviderError): service.profile({'index':'not_visible'})
         with self.assertRaises(ProviderError): service.profile({'index':'fixture_index','earliest':'0'})
     def test_real_data_edits_are_executed_and_synthetic_or_out_of_scope_sources_are_rejected(self):
@@ -158,7 +226,7 @@ class DataGroundingTests(unittest.TestCase):
         source['options']['query']='search index="fixture_index" | stats count'
         document['visualizations']={'kpi':{'type':'splunk.singlevalue','dataSources':{'primary':'count'},'options':{'majorValue':"> primary | seriesByName('invented') | lastPoint()"}}}
         document['layout']={'type':'absolute','structure':[{'item':'kpi','type':'block'}]}
-        with self.assertRaisesRegex(ProviderError,'missing or empty'): service.validate_searches(document,{},profile)
+        with self.assertRaisesRegex(ProviderError,'missing output'): service.validate_searches(document,{},profile)
         document['visualizations']['kpi']['options']['majorValue']=42
         with self.assertRaisesRegex(ProviderError,'constant sample'): service.validate_searches(document,{},profile)
     def test_real_data_charts_need_explicit_sources_and_page_placement(self):
@@ -181,20 +249,35 @@ class DataGroundingTests(unittest.TestCase):
         self.assertNotIn('12',json.dumps(result))
 
 
+    def test_exact_table_placement_handles_multiple_unchanged_rows_and_rejects_ambiguous_layers(self):
+        from quick_edit import quick_edit
+        from studio_contract import apply_changes
+        doc=blank()['definition'];doc['visualizations']={name:{'type':kind,'future':{'keep':True}}for name,kind in [('trend','splunk.line'),('signal','splunk.line'),('metric','splunk.singlevalue'),('table','splunk.table')]}
+        doc['layout']={'tabs':{'items':[{'layoutId':'layout_main','label':'Overview'}]},'layoutDefinitions':{'layout_main':{'type':'absolute','structure':[]}}}
+        page=doc['layout']['layoutDefinitions']['layout_main'];page['options']={'width':1200,'height':1200}
+        page['structure']=[{'item':name,'type':'block','position':{'x':20 if i%2==0 else 620,'y':20+(i//2)*300,'w':560,'h':260}}for i,name in enumerate(doc['visualizations'])]
+        old=copy.deepcopy(doc);prompt='Make only this selected summary table full width below the trend on Overview. Keep its existing height and every query, column, page, drilldown and other element unchanged. Grow the Overview canvas height if needed to contain the moved table.'
+        result=apply_changes(doc,quick_edit(prompt,doc,'table',[]));items=result['layout']['layoutDefinitions']['layout_main']['structure']
+        self.assertEqual(items[-1]['position'],{'x':20,'y':600,'w':1160,'h':260})
+        self.assertEqual(items[:-1],old['layout']['layoutDefinitions']['layout_main']['structure'][:-1]);self.assertEqual(result['visualizations'],old['visualizations']);self.assertEqual(doc,old)
+        doc['visualizations']['metric']['containerOptions']={'visibility':{'show':False}}
+        self.assertIsNone(quick_edit(prompt,doc,'table',[]))
+
+
 class UpgradeContractsTests(unittest.TestCase):
     def test_migrations_preserve_original_and_future_versions_are_not_overwritten(self):
         original=blank(); migrated=migrate_snapshot(original,0)
         self.assertEqual(original,blank()); self.assertEqual(migrated['dataContext'],original['dataContext'])
         self.assertEqual(migrated['pendingRequest'],'')
-        with self.assertRaises(ProviderError): migrate_snapshot(original,3)
+        with self.assertRaises(ProviderError): migrate_snapshot(original,4)
         store=MemoryDrafts(); item=store.operation({'action':'save','id':'a'*32,'version':0,'state':original})
-        store.entries[store.key(item['id'])]['content']['schema_version']='3'
+        store.entries[store.key(item['id'])]['content']['schema_version']='4'
         before=copy.deepcopy(store.entries)
         with self.assertRaises(ProviderError): store.operation({'action':'save','id':item['id'],'version':item['version'],'state':original})
         self.assertEqual(store.entries,before)
-        self.assertEqual(store.listing()['drafts'][0]['schemaVersion'],3)
+        self.assertEqual(store.listing()['drafts'][0]['schemaVersion'],4)
         with self.assertRaises(ProviderError):
-            MemoryDrafts().operation({'action':'save','id':'b'*32,'schemaVersion':3,'version':0,'state':original})
+            MemoryDrafts().operation({'action':'save','id':'b'*32,'schemaVersion':4,'version':0,'state':original})
     def test_version_rules_and_retrieval_are_independent_of_the_provider(self):
         self.assertFalse(feature_profile('10.2.8',[])['networkGraph'])
         self.assertTrue(feature_profile('10.4.4',[])['networkGraph'])
