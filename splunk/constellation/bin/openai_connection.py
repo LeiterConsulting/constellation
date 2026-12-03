@@ -5,12 +5,12 @@ from provider_service import ProviderError
 
 def request(runtime, action, body=None):
     import splunk.rest
-    if action not in ('connection', 'models', 'responses'): raise ProviderError('Unsupported OpenAI operation.')
+    if action not in ('connection', 'models', 'responses', 'tls'): raise ProviderError('Unsupported OpenAI operation.')
     try:
         response, raw = splunk.rest.simpleRequest('/servicesNS/nobody/constellation/constellation/openai/' + action,
             sessionKey=runtime.token, method='POST' if body is not None else 'GET',
             getargs={'output_mode': 'json'}, postargs={'request': json.dumps(body)} if body is not None else None,
-            timeout=105, raiseAllErrors=False)
+            timeout=105, raiseAllErrors=False, rawResult=action == 'tls')
         result = json.loads(raw)
     except Exception:
         raise ProviderError('The private OpenAI connection is unavailable. Reopen Settings or ask an administrator to check the app installation.', 503, 'openai_connection_unavailable') from None

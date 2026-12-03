@@ -1,8 +1,8 @@
 # Install Constellation
 
-This guide is for Splunk administrators installing **1.1.1**. Authors can start with the [user guide](user-guide.md) once installation and provider access are ready.
+This guide is for Splunk administrators installing **1.1.2**. Authors can start with the [user guide](user-guide.md) once installation and provider access are ready.
 
-For the optional Discovery integration, install Splunk MCP Server before Constellation 1.1.1. Open **Splunk MCP Server → Tools** after installation and check for the three Constellation entries. Follow the [MCP pilot runbook](integrations/mcp-dashboard-pilot.md) to enable the desired tools and approve an authoring provider.
+For the optional Discovery integration, install Splunk MCP Server before Constellation 1.1.2. Open **Splunk MCP Server → Tools** after installation and check for the three Constellation entries. Follow the [MCP pilot runbook](integrations/mcp-dashboard-pilot.md) to enable the desired tools and approve an authoring provider.
 
 ## Check the deployment
 
@@ -19,13 +19,13 @@ Node/npm and a separate Python installation are **not required to install the re
 
 ## Download and verify
 
-Get the app, **LICENSE**, **third-party-notices ZIP** and **SHA256SUMS** from [release v1.1.1](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.1). Install the app archive inside the documentation ZIP, or download the standalone tar.gz.
+Get the app, **LICENSE**, **third-party-notices ZIP** and **SHA256SUMS** from [release v1.1.2](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.2). Install the app archive inside the documentation ZIP, or download the standalone tar.gz.
 
 ~~~sh
-shasum -a 256 constellation-1.1.1.tar.gz
+shasum -a 256 constellation-1.1.2.tar.gz
 ~~~
 
-Compare the digest with its line in SHA256SUMS or in the [build 72 evidence](validation.md#111-build-72).
+Compare the digest with its line in SHA256SUMS or in the [build 73 evidence](validation.md#112-build-73).
 
 First-party code and documentation use the [MIT License](../LICENSE). The app embeds it and the collected [dependency notices](../third_party/README.md). Both are also supplied beside the installer and inside the handoff bundle; keep them with redistributed copies.
 
@@ -45,7 +45,7 @@ For an existing installation, read [upgrade and recovery](upgrade-guide.md) firs
 
 Keep the user's ordinary data-search and object permissions. Do not grant administrator or credential-store capabilities merely to make an authoring test pass.
 
-- **Direct OpenAI:** the app's owner-only encrypted-storage handler stores and uses that user's own key. Authors do not need native password-store access.
+- **Direct OpenAI:** the app's owner-only encrypted-storage handler stores and uses that user's own key. Authors do not need native password-store access. If your outbound HTTPS gateway uses an organization-approved CA, set up [OpenAI certificate trust](providers.md#openai-certificate-trust) on the search head.
 - **Ollama:** the origin must be reachable from the Splunk server. A successful connection from the browser's computer is insufficient.
 - **Shared AITK:** follow the [administrator setup](aitk-setup.md) to protect metadata, configure the approved connection policy and assign an inference-only author role.
 

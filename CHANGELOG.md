@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 — December 3, 2026
+
+- Add administrator-controlled certificate trust for direct OpenAI on a search head. Choose server defaults or a managed PEM CA bundle, and test the route with a key-free request before saving. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust)
+
 ## 1.1.1 — December 3, 2026
 
 - Register missing Constellation tools automatically during Splunk Enterprise app installation or upgrade when Splunk MCP Server is ready.

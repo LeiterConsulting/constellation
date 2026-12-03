@@ -20,7 +20,8 @@ class OpenAIPrivateHandler(PersistentServerConnectionApplication):
             token = request.get('system_authtoken')
             if not isinstance(token, str) or not token: raise ProviderError('Private OpenAI storage is unavailable.', 503)
             action, method = request.get('path_info', '').strip('/'), request.get('method', 'GET').upper()
-            if (method, action) not in (('GET', 'connection'), ('POST', 'connection'), ('GET', 'models'), ('POST', 'responses')):
+            if (method, action) not in (('GET', 'connection'), ('POST', 'connection'), ('GET', 'models'), ('POST', 'responses'),
+                                        ('GET', 'tls'), ('POST', 'tls')):
                 raise ProviderError('This private OpenAI endpoint or method is unavailable.', 404)
             payload = request.get('payload', '')
             if not isinstance(payload, str) or len(payload.encode()) > 36_000_000: raise ProviderError('This request is too large.', 413)
