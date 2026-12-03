@@ -2,6 +2,15 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
+  plugins: [{
+    name: 'splunk-lodash-commonjs',
+    apply: 'build',
+    transform(code, id) {
+      if (!id.endsWith('/node_modules/lodash/lodash.js')) return;
+      // Keep Lodash on its CommonJS branch when Splunk Web supplies RequireJS.
+      return `var define;\n${code}`;
+    },
+  }],
   build: {
     outDir: 'dist',
     manifest: true,
