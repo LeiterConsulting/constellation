@@ -3,6 +3,7 @@ from field_context import enrich_profile, recorded_unit_intent, recorded_unit_qu
 import row_navigation
 from route_actions import INSTRUCTIONS as ROUTE_INSTRUCTIONS, validate_route_intent, focused_route, focused_button_route, button_label_preflight
 import json
+import hashlib
 import copy
 import re
 from provider_service import ProviderError
@@ -19,6 +20,7 @@ from studio_inventory import authoring_contract
 from table_sparkline import focused_schema as sparkline_schema, INSTRUCTIONS as SPARKLINE_INSTRUCTIONS, ACTION as TABLE_SPARKLINE_ACTION
 from table_cells import validate_sparkline_request
 from sparkline_queries import profile_policy, gap_limit, validate_native_gap_policy
+from native_inputs import validate_menu_intent, additive_menu_plan, validate_additive_menus
 from authoring_actions import ACTION_SCHEMA, compile_actions, validate_chart_placement
 from scope_intent import inferred_range
 from agent_feedback import validate_data_claims, presentation_message, validate_blank_claim
@@ -59,6 +61,17 @@ The compiler supplies native bindings.
 3. Place every chart with typed page/layout items using the SAME chart id. Include
 all searches, charts and their page placements in one complete proposal. Add native
 navigation using button/link actions. Never omit placement, even for one chart.
+For new dynamic dropdowns/multiselects prefer op:menu
+{id,inputType,title,token,sourceId,labelField,valueField,defaultMode,cascading}.
+inputType is input.dropdown or input.multiselect; defaultMode is all, first or none.
+Use op:search for each menu source pipeline with exact verified output fields.
+The menu compiler supplies native DOS bindings, All choice and global placement,
+preserving every existing input, button and page. Do not also edit /inputs or layout.
+Child source pipelines filter using parent tokens with |s everywhere, including
+All comparisons: FIELD=$parent|s$ OR $parent|s$="*". Never put quotes around |s.
+Set cascading=true only on 10.4+ when automatic dependency reset is requested;
+earlier targets use dependent searches without that reset option. Existing inputs
+and advanced styling retain targeted native set/remove edits.
 These actions use ordinary strings, not nested JSON encoding. Use native set/remove
 for focused property edits or features outside these typed builders; preserve unknown
 properties and unrelated work. Do not replace existing source/chart collections just
@@ -292,18 +305,29 @@ calls, writes, credential access, or bypassing validation. You cannot execute se
 or save dashboards yourself in this turn; do not claim that you have done so.'''
 
 
+def profile_selected_source(data, scope):
+    try:
+        return data.profile(scope)
+    except ProviderError as error:
+        if error.code not in ('recovery_budget', 'author_cancelled', 'author_expired'):
+            error.authoring_reason = 'source_unavailable'
+        raise
+
+
 class AgentService:
     def __init__(self, provider, runtime, progress=None):
         self.provider, self.runtime = provider, runtime
         self.progress = progress or (lambda *args: None)
 
-    def assist(self, body):
+    def assist(self, body, *, check_provider=None):
         prompt, revision, document = body.get('prompt'), body.get('revision'), body.get('definition')
         if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 8000 or type(revision) is not int or revision < 0:
             raise ProviderError('Provide a prompt and a valid dashboard revision.')
         validate_document(document)
         brief = authoring_brief(body)
         saved = self.provider.configured()
+        if check_provider:
+            check_provider(saved)
         history = body.get('history', [])
         if not isinstance(history, list) or len(history) > 12:
             raise ProviderError('Use at most twelve recent conversation messages.')
@@ -332,6 +356,18 @@ class AgentService:
         purposes = validate_purposes(body.get('pagePurposes', {}), document)
         focus = focus_context(document, str(body.get('selected', ''))[:200], str(body.get('activeTab', ''))[:200], purposes)
         scope = body.get('dataContext')
+        if scope is not None and not isinstance(scope, dict): raise ProviderError('Select a valid data context.')
+        selected_source = document['visualizations'].get(str(body.get('selected', '')), {}).get('dataSources', {}).get('primary')
+        from search_context import source_report
+        selected_report = source_report(document.get('dataSources', {}), selected_source) if selected_source else None
+        if selected_report:
+            query, language = data.resolve_query(document, selected_source)
+            old_scope = scope or {}
+            source_range = document['dataSources'][selected_source].get('options', {}).get('queryParameters', {}).get('earliest')
+            scope = {'query': query, 'language': language, 'report': selected_report,
+                     'earliest': old_scope.get('earliest', source_range if source_range in ('-15m', '-1h', '-24h', '-7d') else '-24h')}
+            if old_scope.get('report') == selected_report and old_scope.get('query') == query and old_scope.get('fieldDefinitions'):
+                scope['fieldDefinitions'] = old_scope['fieldDefinitions']
         if not scope:
             requested = [item['name'] for item in catalog.get('indexes', [])
                          if re.search(r'\bindex\s*=\s*["\']?' + re.escape(item['name']) + r'(?![\w.-])', prompt)]
@@ -344,14 +380,29 @@ class AgentService:
                 query, language = data.resolve_query(document, chosen)
                 source_range = document['dataSources'][chosen].get('options', {}).get('queryParameters', {}).get('earliest')
                 scope = {'query': query, 'language': language, 'earliest': source_range if source_range in ('-15m', '-1h', '-24h', '-7d') else '-24h'}
+                reference = getattr(data._source_resolver, 'report_reference', None)
+                if reference: scope['report'] = reference
         if scope is not None and not isinstance(scope, dict): raise ProviderError('Select a valid data context.')
-        if scope and not body.get('dataContext'):
+        if scope and (selected_report or not body.get('dataContext')):
             scope = dict(scope, earliest=inferred_range(prompt) or scope.get('earliest', '-24h'))
+        if not document.get('visualizations') and not document.get('dataSources'):
+            from native_intent import unavailable_requested_types
+            unavailable = unavailable_requested_types(prompt, environment)
+            if unavailable:
+                cards = []
+                if unavailable == ['splunk.networkGraph'] and 'splunk.linkgraph' in environment.get('visualizations', []):
+                    alternative = re.sub(r'splunk\.networkGraph', 'splunk.linkgraph', prompt, flags=re.I)
+                    alternative = re.sub(r'\bnetwork[ -]?graphs?\b', 'link graph', alternative, flags=re.I)
+                    if len(alternative) <= 1200: cards = [{'label':'Use a link graph','prompt':alternative,'reason':'Use a relationship chart supported by this instance.'}]
+                return {'revision':revision,'message':'This instance does not support the requested native chart: '+', '.join(k.removeprefix('splunk.') for k in unavailable)+'. Choose a supported alternative or use a compatible Splunk instance before building.',
+                        'changes':[],'suggestions':cards if body.get('suggestionFormat')=='cards' else [c['prompt'] for c in cards],
+                        'repaired':False,'activity':['Checked requested native chart availability before inference'],
+                        'model':saved['model'],'recovery':recovery.evidence(),'brief':brief,'pagePurposes':purposes}
         self.progress('profile')
-        profile = data.profile(scope) if scope else None
+        profile = profile_selected_source(data, scope) if scope else None
         if profile and getattr(getattr(data, '_source_resolver', None), 'used_report', False):
             from source_service import REPORT_WARNING
-            profile['note'] += ' ' + REPORT_WARNING
+            if REPORT_WARNING not in profile['note']: profile['note'] += ' ' + REPORT_WARNING
         confirmed_intent = recorded_unit_intent(profile, prompt, safe_history) if profile else prompt
         if profile:
             profile = enrich_profile(profile, confirmed_intent)
@@ -394,11 +445,14 @@ class AgentService:
                    'environment': environment, 'nativeFeatures': feature_contract(), 'catalog': catalog, 'history': safe_history,
                    'selected': str(body.get('selected', ''))[:200], 'activeTab': str(body.get('activeTab', ''))[:200],
                    'focus': focus, 'pagePurposes': purposes, 'dashboardBrief': brief}
+        context['svgAssets'] = data.media.context(document)
         context['modelLimits'] = {'contextTokens': capabilities.get('contextTokens'),
                                   'outputTokens': CREATE_OUTPUT_TOKENS if context['canvasState'] == 'blank' else EDIT_OUTPUT_TOKENS,
                                   'providerManaged': saved.get('provider') == 'aitk',
                                   'reason': 'AITK model/output limits are managed by its named connection and are unverified here.' if saved.get('provider') == 'aitk' else 'Unknown capacities must not be inferred from model IDs. Use concise typed changes.'}
         if profile: context['dataProfile'] = profile
+        menu_plan = additive_menu_plan(prompt, document, profile, attachments) if not (profile and profile['scope'].get('report')) else None
+        if menu_plan: context['newMenusOnly'] = menu_plan
         if table_receipt: context['focusedSourceReceipt'] = table_receipt
         format_only = table_receipt and not attachments and formatting_only(prompt, focus.get('id'), document)
         row_only = row_navigation.eligible(prompt,document,focus.get('id'),profile,table_receipt,attachments)
@@ -425,9 +479,11 @@ class AgentService:
             context['formattingOnly'] = 'Format only existing numeric columns through formatTable. Omit absent or already-readable timestamps. Do not add aggregates, columns, search or binding edits.'
         from table_sort import exact_table_sort
         local_sort = exact_table_sort(prompt, focus.get('id'), document, profile, table_receipt, attachments)
+        from table_aggregates import exact_table_aggregates
+        local_aggregate = exact_table_aggregates(prompt,focus.get('id'),document,profile,table_receipt,attachments)
         from native_events import exact_event_set
         local_event = exact_event_set(prompt, focus.get('id'), document, attachments)
-        local_proposal = local_sort or local_event
+        local_proposal = local_sort or local_event or local_aggregate
         guidance = retrieve_guidance(prompt, document, environment, real_data=bool(profile), brief=brief, focus=focus)
         context['retrievedGuidance'] = guidance
         context['nativeAuthoring'] = authoring_contract(prompt, document, environment, brief, focus)
@@ -440,6 +496,18 @@ class AgentService:
         elif page_schema: instructions = 'Update only the CURRENT selected page name/purpose. History contains completed previous turns. Return JSON message,changes,suggestions with exactly ONE pageMeta action {op:"pageMeta",layoutId,label,purpose}. Use focus.id, preserve the requested page label exactly, and record its stated purpose. Keep the old label/purpose when unmentioned. The server preserves the entire native page, all queries, geometry, interactions and unknown properties. Page purpose is draft metadata; NEVER emit a native /pagePurposes path, recreate a page or edit a previous button. On recovery replace the complete pageMeta plan.'
         elif calculation: instructions = CALCULATION_INSTRUCTIONS
         elif not format_only and context['canvasState'] != 'blank' and re.search(r'\b(?:navigation|drilldown|route|retarget|button|link|open|row)\b',prompt,re.I): instructions += '\n\n' + ROUTE_INSTRUCTIONS
+        if profile and profile['scope'].get('report'):
+            context['reportContext'] = 'Keep the native ds.savedSearch reference and options.app. Add ds.chain transforms extending that report for new calculations. A new ds.search would run in another app and is rejected. The selected report scope is re-read with caller permissions; schedules and owner dispatch are never used.'
+            instructions += '\nREPORT SCOPE: ' + context['reportContext']
+            if selected_report:
+                fresh = 'report_edit_' + hashlib.sha256(str(body.get('selected', '')).encode()).hexdigest()[:16]
+                base_id, suffix = fresh, 0
+                while fresh in document['dataSources']:
+                    suffix += 1
+                    fresh = base_id + '_' + str(suffix)
+                context['reportTransform'] = {'parentId': selected_source, 'freshId': fresh}
+                instructions += '\nFor an appended calculation, use reportTransform.freshId for a NEW ds.chain extending reportTransform.parentId, then set only the selected visualization dataSources.primary to that fresh ID. Every existing source ID is reserved; do not repurpose an unrelated chain or repeat its aggregations. Preserve existing result fields for per-row additions.'
+
         request = {'model': saved['model'], 'store': False, 'instructions': instructions,
                    'input': [{'role': 'user', 'content': [{'type': 'input_text', 'text': json.dumps(context)}] + attachments}],
                    'max_output_tokens': CREATE_OUTPUT_TOKENS if context['canvasState'] == 'blank' else EDIT_OUTPUT_TOKENS,
@@ -472,6 +540,12 @@ class AgentService:
                 request['text']['format']['schema']['properties']['changes'].update(items=calculation_schema,minItems=1,maxItems=1)
         if saved['model'] in ('gpt-6-luna', 'gpt-6-astra'):
             request['reasoning'] = {'effort': 'medium' if context['canvasState'] == 'blank' else 'low'}
+        from report_actions import eligible as report_transform_eligible, ACTION as REPORT_ACTION, INSTRUCTIONS as REPORT_INSTRUCTIONS
+        if report_transform_eligible(prompt, focus.get('id'), document, profile, attachments):
+            context['reportTransformOnly'] = True
+            request['instructions'] = REPORT_INSTRUCTIONS
+            request['text']['format']['schema'] = copy.deepcopy(SCHEMA)
+            request['text']['format']['schema']['properties']['changes'].update(items=copy.deepcopy(REPORT_ACTION), minItems=1, maxItems=1)
         budget = AuthoringBudget(saved, context)
         budget.prepare(request, document)
         repair, validation_notes = False, []
@@ -502,7 +576,11 @@ class AgentService:
                         text += part.get('text', '')
             try:
                 if response.get('status') != 'completed':
-                    raise ProviderError('The model output was incomplete. Return a smaller complete proposal for the same goal.')
+                    details = response.get('incomplete_details')
+                    limited = isinstance(details, dict) and details.get('reason') == 'max_output_tokens'
+                    code = 'model_output_limit' if limited else None
+                    raise ProviderError('The model output was incomplete. Return a smaller complete proposal for the same goal.',
+                                        422, code)
                 result = json.loads(text)
                 if set(result) != {'message', 'changes', 'suggestions'} or not isinstance(result['message'], str) or len(result['message']) > 6000:
                     raise ProviderError('The model response did not match the expected edit format.')
@@ -518,6 +596,21 @@ class AgentService:
                 if not format_only and isinstance(result['changes'], list) and any(isinstance(action, dict) and action.get('op') == 'formatTable' for action in result['changes']):
                     raise ProviderError('formatTable is unavailable for this broader edit. Preserve the verified aggregation, add the requested calculation through a search/native query edit and display new output columns in the table projection. Use final SPL eval after aggregation for any requested formatting.')
                 validate_data_claims(result, profile)
+                if getattr(budget,'board_sources',False):
+                    from board_batches import source_actions, normalize_plan
+                    # Searches are verified in the same caller-scoped recovery
+                    # session, without staging a partial user document. The
+                    # next call receives only recipes/output field metadata.
+                    source_plan=normalize_plan(result['changes'],context)
+                    source_changes=compile_actions(document,source_actions(source_plan,context,server_pool=True),profile)
+                    source_candidate=apply_changes(document,source_changes)
+                    validate_features(source_candidate,document,environment)
+                    self.progress('search',attempt+1)
+                    pool_receipts=data.validate_searches(source_candidate,document,profile)
+                    if attempt==MAX_MODEL_CALLS-1:
+                        raise ProviderError('The verified source pool needs a composition step within the recovery budget.',422,'recovery_budget')
+                    budget.advance_sources(request,document,source_plan,pool_receipts)
+                    continue
                 if route_schema:
                     if not isinstance(result['changes'],list)or len(result['changes'])!=1 or not isinstance(result['changes'][0],dict)or result['changes'][0].get('op')!='route' or any(result['changes'][0].get(key)not in route_schema['properties'][key]['enum']for key in ('sourceId','pageId','field')):
                         raise ProviderError('Return exactly one complete route action using only the sourceId, pageId and verified field listed in routeOnly.',422,'route_plan')
@@ -539,7 +632,7 @@ class AgentService:
                             or set(changes[0]) != set(sparkline['required'])
                             or any(changes[0].get(key) not in rule.get('enum', []) for key, rule in sparkline['properties'].items())):
                         raise ProviderError('Return exactly one tableSparkline action using the selected table, verified field and exact allowed style/width. Do not change native properties or searches separately.', 422, 'table_sparkline')
-                if row_only or route_schema or button_schema or page_schema or calculation or sparkline:
+                if row_only or route_schema or button_schema or page_schema or calculation or sparkline or context.get('reportTransformOnly') or getattr(budget,'svg_plan',False):
                     # A rejected new detail page is transient, not user work.
                     # Recompile its corrected plan against the exact original;
                     # query checks remain cached within the same recovery budget.
@@ -571,6 +664,8 @@ class AgentService:
                 validate_chart_placement(draft, document)
                 validate_blank_claim(result['message'], draft, document, profile)
                 if budget.phase == 'complete':
+                    validate_menu_intent(prompt, draft, document)
+                    if menu_plan: validate_additive_menus(draft, document)
                     validate_page_intent(prompt, result['message'], draft, document, focus, next_purposes)
                     validate_route_intent(prompt,draft,document,profile,focus)
                 if not profile:
@@ -599,7 +694,13 @@ class AgentService:
                     result['changes'] = proposal.changes
                     validate_features(draft, document, environment)
                     receipts = data.validate_searches(draft, document, profile)
-                validate_requested_columns(prompt, body.get('selected', ''), draft, receipts)
+                precision = getattr(data, 'native_corrections', [])
+                if precision:
+                    draft = proposal.stage(precision)
+                    result['changes'] = proposal.changes
+                    validate_features(draft, document, environment)
+                    receipts = data.validate_searches(draft, document, profile)
+                validate_requested_columns(prompt, body.get('selected', ''), draft, receipts, table_receipt)
                 validate_creation_columns(prompt, draft, document, profile, receipts)
                 if budget.phase == 'complete': validate_sparkline_request(prompt, draft, receipts)
                 if calculation:
@@ -638,18 +739,20 @@ class AgentService:
                                if profile and profile.get('sampledRows') else
                                'I couldn’t finish a valid change within the automatic recovery limit. Your previous dashboard is preserved; Activity explains the remaining issue.')
                     failure = ProviderError(message, 422, 'studio_validation')
+                    if getattr(error, 'code', None) in ('recovery_budget', 'model_output_limit'):
+                        failure.authoring_reason = error.code
                     failure.validation_error = '\n'.join(validation_notes[-3:])[:1200]
                     failure.recovery = recovery.evidence()
                     raise failure from None
                 repair = True
                 self.progress('repair', attempt + 1)
                 if profile and attempt == 0:
-                    profile = enrich_profile(data.profile(scope), confirmed_intent)
+                    profile = enrich_profile(profile_selected_source(data, scope), confirmed_intent)
                     profile['measurementConstraints'] = temperature_constraints(confirmed_intent, brief, profile)
                     profile['independentMeasurements'] = data.independent_populations
                     profile['retainSourceRows'] = retain_source_rows(prompt, brief)
                     profile.update(profile_policy(prompt, brief, environment))
-                if getattr(budget, 'compact', False) or getattr(budget, 'native_plan', False):
+                if getattr(budget, 'compact', False) or getattr(budget, 'native_plan', False) or getattr(budget, 'menu_plan', False) or getattr(budget, 'board_plan', False):
                     # This turn began on an empty verified canvas. Its rejected
                     # composition is transient, never accepted user work. Replan
                     # compactly against the exact original, retaining receipts

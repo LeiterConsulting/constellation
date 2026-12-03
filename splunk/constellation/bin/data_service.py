@@ -14,6 +14,7 @@ from search_evidence import sample_completion, empty_columns, verified_null_colu
 from search_hints import preview_repair_hint
 from field_context import sample_fields, enrich_profile, validate_missing_measurements, validate_definitions
 from measurement_constraints import pipeline_commands
+from native_media import NativeMedia
 
 
 def spl_literal(value):
@@ -25,7 +26,28 @@ class DataService:
         self.runtime, self.recovery = runtime, recovery
         self.document, self.tokens = document or {}, tokens
         self.receipts = []
+        self.media = NativeMedia(runtime)
         self.independent_populations = independent_populations
+
+    @classmethod
+    def inspect_request(cls, runtime, body):
+        """Inspect current inputs/source without persisting their values in scope."""
+        document = body.get('definition')
+        if document is not None:
+            from studio_contract import validate_document
+            validate_document(document)
+        tokens = body.get('tokens')
+        resolve_query_tokens('', document or {}, tokens)
+        service = cls(runtime, document=document, tokens=tokens)
+        if 'sourceId' in body:
+            if document is None:
+                raise ProviderError('Supply the dashboard for selected-source inspection.', 422, 'source_reference')
+            query, language = service.resolve_query(document, body['sourceId'])
+            body = dict(body, query=query, language=language)
+            body.pop('index', None);body.pop('sourcetype', None);body.pop('report', None)
+            reference = service._source_resolver.report_reference
+            if reference: body['report'] = reference
+        return service.profile(body)
 
     def discovery(self):
         catalog = self.runtime.datasets()
@@ -44,19 +66,35 @@ class DataService:
         definitions = validate_definitions(body.get('fieldDefinitions'))
         earliest = body.get('earliest', '-24h')
         if earliest not in TIME_RANGES: raise ProviderError('Choose one of the supported preview time ranges.')
+        reference = None
+        if 'report' in body:
+            from source_service import SourceResolver
+            from search_context import report_reference
+            reference = report_reference(body['report'])
+            self._source_resolver = SourceResolver(self.runtime)
+            base, _ = self._source_resolver.report(reference)
+            body = dict(body, query=body.get('query', base))
         if body.get('query'):
             query, language = body['query'], body.get('language', 'spl')
             if not isinstance(query, str): raise ProviderError('Supply an existing search.')
-            inspection = resolve_query_tokens(query, self.document, self.tokens)
+            if reference:
+                from source_service import expand_macros
+                query = expand_macros(self.runtime, query, reference['app'])
+                if scoped_suffix(query, {'baseQuery': base, 'scope': {}}) is None:
+                    raise ProviderError('Keep the current report search as the base, then append transforms. Reselect the report panel if its search changed.', 422, 'report_scope')
+            inspection = query if reference else resolve_query_tokens(query, self.document, self.tokens)
             if language == 'spl': inspection += ' | head 201'
-            result = self.runtime.preview({'query': inspection, 'language': language, 'earliest': earliest, 'fieldDiscovery': True})
+            request = {'query': inspection, 'language': language, 'earliest': earliest, 'fieldDiscovery': True}
+            if reference: request.update(report=reference, tokens=self.preview_tokens())
+            result = self.runtime.preview(request)
             if not result['results'] and result.get('state') == 'partial':
                 raise ProviderError('The sample stopped before completion. No absence of data was established; simplify the existing search or retry.', 422, 'profile_partial')
             fields, sampled = sample_fields(result)
-            return enrich_profile({'scope': {'query': query, 'language': language, 'earliest': earliest, **({'fieldDefinitions': definitions} if definitions else {})}, 'baseQuery': query,
+            from source_service import REPORT_WARNING
+            return enrich_profile({'scope': {'query': query, 'language': language, 'earliest': earliest, **({'report': reference} if reference else {}), **({'fieldDefinitions': definitions} if definitions else {})}, 'baseQuery': query,
                     'fields': fields, 'sampledRows': sampled, 'bounded': True,
                     'completion': sample_completion(result),
-                    'note': 'Field metadata from at most 200 returned rows, not complete source coverage. Missing counts refer only to this sample; event values are excluded.'}, body.get('question', ''))
+                    'note': 'Field metadata from at most 200 returned rows, not complete source coverage. Missing counts refer only to this sample; event values are excluded.' + (' ' + REPORT_WARNING if reference else '')}, body.get('question', ''))
         index, sourcetype = body.get('index'), body.get('sourcetype', '')
         catalog = self.runtime.datasets()
         if not isinstance(index, str) or index not in {item['name'] for item in catalog['indexes']}:
@@ -73,6 +111,15 @@ class DataService:
                 'bounded': True, 'completion': sample_completion(result),
                 'note': 'Field metadata from at most 200 recent returned events and 5 seconds, not complete source coverage. Missing counts refer only to the inspected sample. Event values are excluded.'}, body.get('question', ''))
 
+    def preview_tokens(self):
+        from token_service import default_token_values
+        # Validate supplied shape before combining defaults. Event-derived
+        # values stay only in the current-user native request, never inference.
+        resolve_query_tokens('', self.document, self.tokens)
+        values = default_token_values(self.document)
+        if self.tokens is not None: values.update(self.tokens.get('default', {}))
+        return {'default': values}
+
     def resolve_query(self, document, identifier, seen=None):
         from source_service import SourceResolver
         if not hasattr(self, '_source_resolver'): self._source_resolver = SourceResolver(self.runtime)
@@ -82,6 +129,11 @@ class DataService:
         if source.get('type') == 'ds.test':
             raise ProviderError('This dashboard uses real Splunk data. Do not introduce illustrative sample data.')
         query, language = self.resolve_query(document, identifier)
+        reference = self._source_resolver.report_reference
+        app = reference['app'] if reference else 'constellation'
+        scoped_report = profile['scope'].get('report')
+        if app != (scoped_report['app'] if scoped_report else 'constellation'):
+            raise ProviderError('Keep the selected report app context. Preserve its ds.savedSearch reference and use a ds.chain transform for new calculations.', 422, 'report_context')
         # Keep generated queries within the explicitly selected search scope.
         suffix = scoped_suffix(query, profile)
         if suffix is None or (suffix.strip() and not suffix.lstrip().startswith('|')):
@@ -103,16 +155,19 @@ class DataService:
             parameters = source.get('options', {}).get('queryParameters', {})
             if parameters.get('earliest') != profile['scope']['earliest'] or parameters.get('latest') != 'now':
                 raise ProviderError('Set each new search options.queryParameters to earliest=' + profile['scope']['earliest'] + ' and latest=now so native Studio uses the inspected time range.')
-        result = (self.recovery or self.runtime).preview({'query': resolved_query, 'language': language, 'earliest': profile['scope']['earliest']})
+        request = {'query': query if reference else resolved_query, 'language': language, 'earliest': profile['scope']['earliest']}
+        if reference: request.update(report=reference, tokens=self.preview_tokens())
+        result = (self.recovery or self.runtime).preview(request)
         return language, result
 
     def focused_table_receipt(self, document, selected, profile):
         table = document.get('visualizations', {}).get(selected, {})
         source_id = table.get('dataSources', {}).get('primary')
         source = document.get('dataSources', {}).get(source_id, {})
-        if table.get('type') != 'splunk.table' or source.get('type') != 'ds.search': return None
-        receipt = {'table': selected, 'source': source_id, 'query': source['options'].get('query', ''), 'fields': []}
+        if table.get('type') != 'splunk.table' or source.get('type') not in ('ds.search', 'ds.chain', 'ds.savedSearch'): return None
+        receipt = {'table': selected, 'source': source_id, 'query': '', 'fields': []}
         try:
+            receipt['query'], _ = self.resolve_query(document, source_id)
             _language, result = self.inspect_source(document, source_id, source, profile)
             for entry in result['fields'][:80]:
                 name = entry['name']
@@ -121,7 +176,7 @@ class DataService:
                 for value in values:
                     try: float(value)
                     except (ValueError, TypeError): numeric = False; break
-                field = {'name': name, 'numeric': numeric}
+                field = {'name': name, 'numeric': numeric, 'present': len(values)}
                 kind = array_kind(values)
                 if kind: field['cellKind'] = kind
                 receipt['fields'].append(field)
@@ -141,6 +196,13 @@ class DataService:
         for identifier, visualization in document.get('visualizations', {}).items():
             if visualization == previous.get('visualizations', {}).get(identifier): continue
             required = INVENTORY['visualizations'].get(visualization.get('type'), {}).get('requiredSources', [] if visualization.get('type') in static_types else ['primary'])
+            # Native Studio uses the same type for a decorative SVG icon and a
+            # value with an icon. Only the explicit literal hidden-value form
+            # without data bindings is source-free; ordinary metrics stay checked.
+            if (visualization.get('type') == 'splunk.singlevalueicon' and
+                    visualization.get('options', {}).get('showValue') is False and
+                    not visualization.get('dataSources') and not list(option_bindings(visualization))):
+                required = []
             if any(not visualization.get('dataSources', {}).get(alias) for alias in required):
                 missing_bindings.append(identifier)
             if identifier not in previous.get('visualizations', {}) and identifier not in placed:
@@ -164,9 +226,17 @@ class DataService:
         for identifier, item in document.get('inputs', {}).items():
             if item != previous.get('inputs', {}).get(identifier):
                 needed.update(item.get('dataSources', {}).values())
-        pending = [(identifier, source) for identifier, source in document.get('dataSources', {}).items()
-                   if source != previous.get('dataSources', {}).get(identifier) or identifier in needed]
-        if len(pending) > 8: raise ProviderError('Build at most eight new search sources in one turn.')
+        sources = document.get('dataSources', {})
+        affected = {key for key, value in sources.items() if value != previous.get('dataSources', {}).get(key)}
+        # A changed parent also changes every native chain extending it, even
+        # when that child and its consuming chart have no literal JSON edits.
+        while True:
+            children = {key for key, value in sources.items() if value.get('type') == 'ds.chain'
+                        and (value.get('options', {}).get('extend') or value.get('extend')) in affected}
+            if children <= affected: break
+            affected.update(children)
+        pending = [(identifier, source) for identifier, source in sources.items() if identifier in affected or identifier in needed]
+        if len(pending) > 8: raise ProviderError('Validate at most eight affected search sources in one turn, including reused sources and auxiliary dependencies. Share compatible outputs or use a smaller affected source set; preserve every requested chart.')
         problems = []
         for identifier, source in pending:
             try:
@@ -243,8 +313,11 @@ class DataService:
                     if missing:
                         problems.append('Native ' + root + ' ' + identifier[:100] + ', ' + path[:160] + ': missing actual source fields ' + ', '.join(sorted(missing))[:180] + '. Use verified output aliases and preserve existing calculations.')
                 if root == 'visualizations':
-                    try: validate_shape(item, outputs)
+                    changed = item != previous.get('visualizations', {}).get(identifier) or any(source in needed or source in affected for source in item.get('dataSources', {}).values())
+                    try: validate_shape(self.media.validation_item(item) if changed else item, outputs)
                     except ProviderError as error: problems.append(str(error))
         if problems:
             raise ProviderError('\n'.join(problems[:16])[:10000])
+        from native_builders import verified_precision
+        self.native_corrections = verified_precision(document, previous, outputs)
         return receipts

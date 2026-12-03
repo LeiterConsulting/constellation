@@ -15,7 +15,7 @@ sys.modules.setdefault('splunk', splunk)
 sys.modules.setdefault('splunk.rest', rest)
 import openai_private
 from openai_private import execute, inference_request, public_config
-from openai_connection import OpenAIStoreProxy, OpenAIClientProxy
+from openai_connection import OpenAIStoreProxy, OpenAIClientProxy, request as openai_request
 from provider_service import ProviderError, ProviderService
 
 CONFIG = {'api_key': 'fixture-owner-key', 'model': 'fixture-model', 'connections': {}}
@@ -126,6 +126,14 @@ class OpenAIPrivateTests(unittest.TestCase):
             self.assertIsNone(OpenAIStoreProxy(Caller()).read())
             self.assertEqual(call.call_args.kwargs['sessionKey'], 'fixture-caller')
             self.assertNotIn('fixture-system', str(call.call_args))
+
+    def test_trust_bridge_preserves_the_admin_denial(self):
+        response = ({'status': '403'}, '{"error":"Only Splunk administrators can manage OpenAI certificate trust."}')
+        with patch.object(rest, 'simpleRequest', return_value=response, create=True) as call:
+            with self.assertRaises(ProviderError) as error:
+                openai_request(Caller(), 'tls', {'action': 'save', 'mode': 'managed'})
+        self.assertEqual(error.exception.status, 403)
+        self.assertIs(call.call_args.kwargs['rawResult'], True)
 
     def test_handler_requires_platform_tokens_and_sanitizes_unexpected_failures(self):
         handler = private_handler.OpenAIPrivateHandler()

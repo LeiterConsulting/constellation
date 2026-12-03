@@ -1,105 +1,71 @@
-# Studio authoring and runtime support
+# Supported features and limits
 
-The opt-in shared AITK handler separates inference authority from ordinary authors' search and credential permissions. It requires an administrator-owned policy and an explicit inference capability; default/direct AITK behavior remains current-user. This is an app-native privileged boundary requiring security review, not a claim that AITK's native `ai` command no longer needs credential access. Qualification results are recorded separately in [validation](validation.md).
+This is the Constellation workspace support contract. It separates app behavior, bounded preview execution and native Studio output. See the [current release evidence](validation.md#112-build-73) for the package and [registration qualification](validation.md#111-build-72) for the MCP pilot.
 
-Table formatting uses a verified authoring action that compiles to a final SPL `eval` against existing aggregate output fields. `formatTable` is not a native visualization option: newly introduced or changed `options.formatTable` objects are rejected with repair feedback, while unchanged imported properties are preserved. Check the visible timestamp/number result in native Studio in addition to definition readback.
+## Qualified deployment
 
-This is the working support contract for the unreleased 0.35.0 development preview. Broad document authoring is implemented; complete native parity is not yet qualified. The preview uses the embedded Splunk Dashboard Framework and preserves the original Studio definition for export and native save. Unavailable explicit draft links stay closed without autosaving a blank document; the existing New dashboard and Dashboards actions remain available.
+| Component | Recorded qualification |
+| --- | --- |
+| Deployment | A single Linux Splunk Enterprise search head |
+| Target A | Enterprise 10.2.8 / Studio 1.23.12 |
+| Target B | Enterprise 10.4.4 / Studio 1.26.6 |
+| Inference | Direct OpenAI, server Ollama and protected shared AITK; exact configurations in [validation](validation.md) |
+| Outside the profile | Cloud certification, SHC write coordination, arbitrary models and every native feature combination |
 
-Native chart source roles and direct bindings receive actual-output checks. Geographic checks cover finite coordinate limits, sizes/values and supplied SVG path identifiers; opaque assets are not fetched. Native geographic read transforms retain current-user and bounded-search guards. Small explicit first drafts can use a compact native plan; imported/advanced work keeps native edits. Explicit chart families cannot be replaced silently by tables. Event filters are checked at their native handler location. The type/option registry gates newly introduced features independently of the embedded renderer.
+**More → Environment** reads actual versions, accessible metadata and a separate ad hoc SPL2 probe. A missing module endpoint does not prove ad hoc SPL2 is unavailable. Recheck after platform/role changes.
 
-The [native coverage ledger](native-coverage.md) distinguishes the 29-type/822-option-entry embedded authoring inventory from live/native qualification. Relevant contracts and recipes use the current request, selected element and durable requirements. Native table cell shapes, array evidence, focused sparkline styling, known missing object parents and advanced direct source-field bindings have dedicated modules; unknown existing work remains preserved.
+## Authoring and editing
 
-| Area | Current behavior | Qualification / boundary |
+| Area | Workspace behavior | Boundary |
 | --- | --- | --- |
-| New dashboards | Blank document with no starter fields or sources. Up to three current-user schema inspections prepare outcome-oriented questions; selecting one chooses its data and fills the editable conversation. Manual selection/search inspection offers questions too. Optional example under Dashboards. | Curated field-role templates with provenance-labelled units and sample-only coverage. Exact user definitions stay scoped to their selected source; name hints do not verify physical units or status meanings. General business meaning and relationships remain unqualified. Existing-query grain is preserved. Real-data changes retain server validation. New/open stops pending authoring and resets preview caches/URL state. |
-| Drafts and library | Private Splunk-backed drafts retain the definition, conversation, composer, pending attachments, selected data, tokens/tab and suggestions. Reopen, rename, duplicate, recoverable delete and restore. Ten material versions within 4 MB persist independently of chat/files. | Pending changes can recover across refresh within the tab-storage size/age bounds; blocked storage and large files retain wait-until-saved protection. Revision conflicts preserve local work. A 200-record and 11.5 MB/snapshot bound applies. Newer formats are rejected without rewrite; interrupted inference is not replayed. Local-lock concurrency is qualified on one search head, not across SHC members. |
-| Native dashboard management | List/open app-scoped readable Studio views; duplicate into a separate draft. Rename/delete the current user's private native views. | Shared views are not renamed/deleted. Delete retains complete XML in private Trash, and restore refuses an existing view ID. Native-save asks for a destination app, always creates a new private copy and verifies exact definition, app, owner and privacy readback. Native output can be edited and shared with normal Splunk controls; drafts stay separate. |
-| Conversation | Current document, typed chart/input/page focus, active tab, a persistent user-editable brief and twelve recent messages from this dashboard inform each turn. Structured suggestions include label, editable prompt and reason; the model ranks up to three. | Context changes discard stale model suggestions and use local fallbacks. Fallbacks do not run inference or prove dataset relationships. Composer stays visible in docked/floating modes. |
-| Document edits | Atomic set/remove operations can edit titles, visualizations, options, sources, inputs, defaults, expressions, application properties, and layouts. Typed absolute-page actions compile to the same native edit contract. | Structural/reference checks, unsafe-property rejection, revision checks, and up to two model repairs against an uncommitted candidate with concrete placement feedback. Unrelated/unknown existing configuration is retained. This does not replace every native Studio option-schema check. |
-| Charts | Standard Studio visualizations in the Enterprise renderer preset. Changed cartesian bindings use native data pipelines; scatter axes use individual series and category groups. Inline concept data uses named fields/equal-length columns. | New/changed native chart labels must use the visualization root. Unchanged legacy options remain preserved. Custom visualizations use a preview placeholder and retain their definition. Environment checks discover accessible extension metadata. Extension code/configuration is not downloaded; preview registration remains unqualified. |
-| Pages and layout | Absolute/grid layouts, tabs, positions, global inputs. Typed geometry preserves unmentioned items/pages and avoids nested JSON encoding for fresh canvases. | Missing items/layouts, out-of-canvas typed positions and newly introduced chart/input overlaps are rejected. New/repositioned native buttons reserve at least 80 px height for visible labels. Existing imported overlaps, decorative backgrounds and conditional layers are retained. Visual fidelity still requires rendered inspection. |
-| Inputs and drilldowns | Standard inputs, table tokens/tab actions, evaluated token defaults, native input.button labels/actions and conditional visibility. | PDF-created Show notes/Hide notes behavior passed in preview and native Studio on both labs. Changed condition/expression references, tab targets and token actions are checked. Exact newly introduced button drilldown aliases are normalized to native eventHandlers; ambiguous forms are rejected. Range-selection actions are retained; brush behavior is not separately qualified. External navigation stays paused. |
-| SPL | ds.search and ds.chain definitions; current-user bounded execution. New scoped searches run before applying real-data changes. | A read-only command subset, no macros/subsearches/writes, selected 15-minute/1-hour/24-hour/7-day window, 5-second finalization, up to 200 rows and 8 sources. Tracked jobs mark completion, partial output, failures and stale snapshots. New native search time parameters must match the inspected scope. |
-| SPL2 | Native ds.spl2 authoring and bounded ad hoc execution. | Synthetic execution succeeded on both labs. ds.spl2.view and module configuration are preserved; new module-view references require a verified module endpoint. |
-| Saved reports | Current-user reference resolution, bounded guarded SPL replay, chain transforms and automatic selected-report field profiling. References and original reports stay intact. | Fresh preview results are labelled separately from native scheduled caches, report execution permissions and app context. Unsupported report SPL stays native-only; no owner dispatch or cached-job impersonation occurs. |
-| Discovery | Current-user index catalog, bounded recent activity, versions and feature flags. Selected data is reprofiled server-side using at most 200 events; wide samples may retain fewer intact rows within the byte bound. Useful fields rank before the inspection cap. | Only metadata reaches the model. Raw event text is excluded from inspection output. Partial samples and field caps do not establish complete schema/coverage; catalog visibility is not search proof. Related-dataset keys/units/joins remain unverified. |
-| Retrieval and upgrades | Bundled source-attributed guidance, filtered by environment version and ranked by tags/intent; explicit provider, compatibility, authoring and draft-migration modules. | No LangGraph runtime, hosted session or external vector store. This is curated retrieval, not a complete semantic RAG system. See [upgrade guide](upgrade-guide.md). |
-| Image references | PNG, JPEG, WebP, up to two files, 4 MB each; base64 image inputs through Responses. | Exact documented model IDs are checked before discovery/provider calls. Unknown model modality support blocks transmission. File type/signature/encoding/size checks also run server-side. |
-| PDF references | Same size/count/model guards; OpenAI Responses input_file with inline PDF data. | A two-page layout brief passed through actual app attachment, conversational refinement, private save/readback and native interaction checks on both labs. Ollama/AITK PDF transmission is blocked. |
-| Providers | OpenAI Responses; Ollama native tags/show/chat with JSON schema; AITK’s documented ai command through current-user synthetic jobs. Saved connections survive switching. Keyless preferences are owner-private configuration; direct OpenAI keys use a separate owner-only encrypted-storage handler without granting ordinary authors credential-store authority. | OpenAI exercised on the 10.2.8 target; qwen3-coder actual-data creation and focused edits exercised; AITK multi-page sensor creation/refinement through an existing connection with an adequate output budget on one target. A second target did not return a usable AITK completion. Other providers remain separate work. |
-| Activity and cancellation | Session-owned progress receipts show actual inspection, model, validation, search and repair stages. Elapsed time and Stop stay beside the composer. Stop discards late edits and sends a cooperative server stop. | Independent control handler; no token streaming or durable background task. AITK/validation jobs cancel at a checkpoint. Direct provider calls may finish and bill. Receipts expire after five minutes on this search head; cross-member routing is unqualified. |
-| Failed/empty results | A positive server profile overrides an unsupported no-events reply through the same bounded repair loop. A valid filtered search with no matches remains an empty panel rather than rejecting other charts. | Empty output is distinct from a failed search or an empty source. Populated results still require actual output bindings. Fresh profiles, failed/successful search receipts and controlled native diagnostics guide up to two repairs. Unchanged queries are reused within the turn; final failure preserves the prior dashboard and original request. |
+| New work | Empty canvas, inspected starter questions, existing SPL/SPL2 scope or Studio import | Suggestions use bounded field evidence, not verified general business meaning or cross-dataset relationships |
+| Focus | Chart/input/page selection, docked/floating conversation, contextual proposals | Selecting a proposal fills an editable request; it does not execute it |
+| Native document | Structured edits to visualizations, sources, inputs, expressions, defaults and layouts | Unknown/unrelated imported work is retained; newly unsupported behavior is rejected |
+| Pages | Absolute/grid layouts, tabs, page purposes and guarded row/detail/return operations | Ambiguous/advanced requests retain general authoring; all combinations are not rendered-qualified |
+| Tables | Scalar metrics, projection, formatting and native sparkline guidance | Actual output evidence and target-specific gap behavior matter |
+| Inputs | Dropdown, multiselect, text, number, timerange, button and version-gated cascading reset | Full namespaces, expression/report/default/reset combinations remain outside qualification |
+| Native artwork | Supported raster, passive SVG icons and SVG choropleth maps | Shared native permissions; arbitrary external/active assets are not supported |
+| Drafts | Private conversation/brief/state, autosave, history, rename/duplicate and recoverable Trash | Single-user documents; no collaborative editing or cross-member atomic storage |
+| Native saves | Fresh private Studio copy, destination app and exact definition/privacy readback | Existing views are not overwritten; sharing and dependency access use native Splunk controls |
+| Portability | Explicit supported artwork, report-search copies, complete small CSVs and ordinary macro inlining | Fresh private dependencies; no general SPL/knowledge-object migration |
+| Reference files | Guarded recognized OpenAI image/PDF input; advertised Ollama vision input | AITK text-only, Ollama PDF blocked, unknown modalities blocked |
 
-New or changed real-data timecharts must fit their selected window within the 200-row preview budget. Use `bins=100` or a sufficiently coarse span; adding `head` does not make a truncated time series acceptable. Existing untouched native searches retain their configuration.
+See [native coverage](native-coverage.md) for the visualization inventory and specific remaining feature boundaries.
 
-## Environment differences observed on the labs
+## Search and preview
 
-| Capability | Enterprise 10.4.4 / Studio 1.26.6 | Enterprise 10.2.8 / Studio 1.23.12 |
+| Source | Preview behavior | Native difference |
 | --- | --- | --- |
-| SPL | Synthetic execution passed | Synthetic execution passed |
-| SPL2 ad hoc | Synthetic execution passed | Synthetic execution passed |
-| SPL2 module-list endpoint | Not available (404) | Not available (404) |
-| Tabs, inputs, tokens, conditional visibility | Version-supported; existing tab/token flow exercised | Version-supported; new agent-created tab exercised |
-| Network graphs / new custom visualization framework | Synthetic network topology rendered in light/dark; extension assets remain unqualified | New network graphs gated; imported configuration preserved |
-| Auto-refresh capability | Present for current lab user | Available under pre-10.4 behavior |
-| Provider connection | Direct Ollama edits passed. AITK named-connection inference remains unsuccessful in this environment. | OpenAI, Ollama and an existing AITK connection exercised; AITK multi-page creation/editing passed through the existing approved connection; upstream model/token settings were not re-read in the current cohort. |
+| SPL search/chain | Guarded current-user read-only execution with resolved tokens | Full native command space is not available to the bounded preview |
+| Saved report/chain | Supported SPL reruns as the caller in the original report app | No report-owner dispatch, schedule or cached-result impersonation |
+| Ad hoc SPL2 | Native ds.spl2 authoring and bounded verified execution | Complex SPL2 and module/view lifecycle are not generally qualified |
+| SPL2 module/view | Existing properties retained; new references need verified support | No general module deployment/migration |
+| Custom visualization | Definition retained; accessible metadata discovery | Extension code is not fetched or executed in the preview |
 
-The app never treats a module-list 404 as proof that ad hoc SPL2 is unavailable. Each environment check can run a three-row synthetic SPL2 probe separately. User roles, installed visualizations, and server configuration can change; re-check capabilities in the Environment dialog.
+Search-result completion is not proof of analytical correctness. New actual-data changes retain structural, scope/population, field and measurement checks. Explicit verified Fahrenheit exclusions mask the affected measurement while preserving independent observations, within the qualified grammar; arbitrary predicates/derived-unit semantics need their own checks.
 
-0.24 adds guarded existing-table routes and focused button navigation. Destination filters, shared-source isolation and return wiring compile inside the app; the model chooses verified fields and requested destinations. Compound/ambiguous requests retain the ordinary path. Three/four-page compact blank composition requires an explicit total of at most eight charts and retains the existing source bound. Qualification and retained failures are recorded in [validation](validation.md).
+## Operational limits
 
-## Remaining qualification work
+| Surface | Bound |
+| --- | --- |
+| Ordinary preview in 1.0.1 | 200 rows / five seconds per query / eight consumer sources on the active page, including global/page inputs and chart aliases; chain/report ancestry resolves within each guarded request |
+| Preview windows | 15 minutes, one hour, 24 hours or seven days |
+| Field inspection | Bounded current-user sample; wide/large events can reduce retained rows; missing fields are not proof of absence |
+| Larger initial plan, 1.0.2 | Eligible empty inspected SPL boards: eight pages / 24 panels / eight expanded affected sources, including filtered clones and auxiliary sources. Unsupported complex requests use general authoring; imported boards retain their native structure. |
+| Search freshness | Snapshots become stale after one minute; refresh for current results |
+| Chat references | Two files / 4 MB each |
+| Draft storage | 200 retained records including Trash/recovery; 11.5 MB snapshot bound |
+| Document history | Up to ten previous versions within 4 MB |
+| Same-tab pending recovery | Up to six hours; 1.5 million JSON-character storage bound, subject to browser availability |
+| Delivery recovery | Five-minute original-session handle; acknowledgement/Stop removes replies, later control activity cleans expired records |
+| CSV portability | 5,000 rows / 64 plain fields / 1 MB each; eight tables / 3 MB combined lookup JSON |
 
-Full native parity requires a versioned fixture matrix for visualization option schemas, conditional visibility, evaluated/search-result tokens, cascading/multiselect inputs, trellis, maps, network graphs, custom visualization frameworks, refresh policies, saved/module searches, and broader query-parameter behavior. Broader role/administrator isolation beyond the selected two-user checks, accessibility/reflow, search-head-cluster concurrency, streaming, verified related-dataset discovery, other provider adapters, AITK setup/qualification on the second target, Ollama vision qualification and bundle reduction also remain open. These are explicit gates rather than claims of completed support.
+Search, history, references, delivery and portable-transfer limits are separate. Preview output is labelled complete, partial, waiting, failed or stale. Do not interpret partial aggregates as complete population counts.
 
-Sources: [Studio release differences](https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/whats-new-in-dashboard-studio/whats-new-in-dashboard-studio), [Studio SPL2 source types](https://help.splunk.com/en/splunk-cloud-platform/create-dashboards-and-reports/dashboard-studio/10.3.2512/use-data-sources/create-search-based-visualizations-with-spl2), [search request limits](https://help.splunk.com/en/splunk-enterprise/rest-api-reference/10.0/search-endpoints/search-endpoint-descriptions), [selected model modalities](https://developers.openai.com/api/docs/models), [image inputs](https://developers.openai.com/api/docs/guides/images-vision), and [file inputs](https://developers.openai.com/api/docs/guides/file-inputs). Live receipts take precedence over a version assumption.
+## Evidence and follow-up
 
-## Provider and attachment boundaries
+The [release record](validation.md) identifies accepted bytes, offline tests, operated provider/native journeys, controlled faults and retained failures. These are not an unaided user trial, independent human security audit, Cloud approval or production SLA.
 
-Direct OpenAI now uses the owner-only handler described in [security](../SECURITY.md). Ordinary authors need no credential-store capability. Managed AITK uses its separately reviewed privileged boundary and an administrator-approved connection; direct/native AITK retains the current-user command and credential requirements described below. These paths must not be treated as equivalent.
+Complete Studio parity remains ongoing work. [Coverage notes](reference/native-coverage-notes.md) and [versioned design notes](reference/design-notes.md) preserve earlier details without turning old status statements into current promises.
 
-OpenAI retains the fixed official Responses endpoint, verified TLS and store:false. Ollama uses only /api/tags, /api/show and /api/chat on the configured origin, rejects redirects and embedded credentials/paths, permits private-LAN HTTP, requires HTTPS for public origins, and rejects link-local/metadata, unspecified, multicast and reserved targets. No OpenAI credential is sent to Ollama. IPv4/IPv6 loopback are supported. Vision is checked against the exact selected model’s live /api/show metadata; PDFs are not sent to this route. The available local models are not all qualified authoring models.
-
-AITK keeps its own credentials. Constellation supplies a named connection and one synthetic prompt row under the current user’s Splunk_ML_Toolkit namespace. It checks apply_ai_commander_command, validates returned JSON, bounds inference wait time, and cancels the job when finished or timed out. AITK’s configured model/output limits apply. Settings cannot verify those limits and calls them out explicitly; reasoning can consume a small output budget before visible content is returned. The route supports text only. Prompt-bearing searches follow normal Splunk job/history retention; this is distinct from OpenAI store:false. No indexed events are fed to these jobs. The unsuccessful connection check failed safely without creating a native connection or changing roles.
-
-References: [Ollama chat/schema](https://docs.ollama.com/api/chat), [Ollama model capabilities](https://docs.ollama.com/api-reference/show-model-details), [AITK ai command and permissions](https://help.splunk.com/en/splunk-cloud-platform/apply-machine-learning/use-ai-toolkit/6.1.0/ai-toolkit-commands-macros-and-visualizations/about-the-ai-command), and [native Studio visibility/evaluated tokens](https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.2/make-dashboards-dynamic-and-interactive/specify-visibility-conditions-for-panels-and-other-dashboard-elements).
-
-## Pages and focused conversation (0.7.0)
-
-Pages uses native Studio tabs and absolute/grid layouts. The Pages dialog creates/renames pages and records their purposes in the private draft; conversational page actions can move existing elements and create native cross-page actions. Typed button actions create, place and link navigation in one step. Explicit move and navigation outcomes are checked against the resulting definition. Native table field drilldowns carry a row value into a destination token. Tokenized validation resolves current values/defaults locally and enforces safe substitution; event-derived values are not added to inference context.
-
-Select element temporarily overlays visible visualizations and positioned absolute inputs with labeled focus buttons. Escape cancels selection. Conversation focus also lists every input and page, including grid/global inputs without a qualified exact DOM target. Page/element focus generates relevant local prompt suggestions without background inference. Copy link produces an owner-restricted draft/page/focus URL and strips form tokens; HTTP installations offer a selectable link when browser clipboard access is unavailable. Native exports retain page/token interactions, while app element focus is specific to Constellation.
-
-Native references: [field-level table drilldowns](https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/9.4/add-dashboard-interactions/configure-field-level-drilldowns-in-a-table), [row-token mappings](https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/9.0/add-dashboard-interactions/setting-tokens-on-a-visualization-click), and [tabbed definitions](https://help.splunk.com/en/splunk-enterprise/create-dashboards-and-reports/dashboard-studio/10.4/source-code-editor/what-is-a-dashboard-definition).
-
-## Model-aware creation (0.10)
-
-Scoped search, chart and token actions compile to ordinary native Studio configuration. Actual output-field validation still applies. New real-data multi-page AITK creation and Ollama models with unknown or smaller context windows use two internal stages and the existing recovery budget; no stage reaches the accepted draft on failure. Ollama capacity metadata bounds the requested context/output allocation. Conservative size estimates can trim rolling history while retaining the durable brief and definition. Settings exposes known/unknown capacities, small-test scope and allowlisted usage. A passing connection test does not establish full creation reliability; see [validation](validation.md) for tested models and budgets.
-
-## Focused editing and analytical checks (0.11)
-
-Dashboard text and verified SPL entity filters have typed builders. Selected chart/input edits use compact guidance with the same validators. Exact raw native text/binding strings can be encoded on known paths before output-field validation; malformed containers/quoted JSON remain errors. Native table-row intent can repair an exact new entity-equality filter, retaining other AND conditions. Complex/OR expressions and unknown relationships are not silently rewritten.
-
-An explicit independent-measurement request enables a conservative shared-aggregate population guard for changed SPL. It catches a numeric measurement filter placed before another measurement's aggregate; conditional aggregation retains the other population. It does not prove general business semantics, cover all derived/reverse/complex predicates or extend that proof to SPL2. Existing query scopes and untouched imported sources remain preserved. See the [qualification protocol](provider-qualification.md) and recorded failures before deciding on broader support.
-
-
-## Measurement and table formatting (0.13)
-
-Explicit upper Fahrenheit exclusions bound to verified numeric temperature fields compile at the measurement boundary for changed scoped SPL. All ordinary null-ignoring aggregates share that population, while other event measurements remain available. Exactly-at-limit values are retained. Existing query scopes/untouched imports are preserved; general units, derived expressions and SPL2/chain business semantics remain outside this narrow guarantee. See [architecture](architecture.md#measurement-and-formatting-contracts-013).
-
-Selected SPL table edits receive verified output-field/type metadata. Explicit table-only formatting uses an evidence-dependent typed action preserving the aggregation, aliases, bindings and row field. Missing/already-readable columns are not invented. Shared-source formatting and broader semantic changes require ordinary native editing; the typed action fails safely. Changed searches revalidate existing bindings even when chart configuration is unchanged.
-
-
-## Visible table metrics
-
-An explicit new aggregate alias requested for a selected table must appear in the verified search output and in its explicit `frameBySeriesNames` projection. Validation supplies repair feedback when the query calculates the metric but the table hides it. This narrow check recognizes simple aggregate expressions with `AS` aliases; it is not a general natural-language correctness proof. Explicit hidden/helper work and unchanged imported definitions are preserved. Native field existence, query scope, formatting and interaction checks still apply.
-
-
-Sparse output: declared empty SPL columns may remain visible when conservative provenance connects them to inspected inputs, including a masked measurement followed by supported aggregation/formatting. A missing alias or unverified input still fails validation. This nullable-output exception does not qualify general SPL2 transformations or complete dataset coverage. Partial raw previews keep their native full query; the preview cap must not be compiled into a `head` or aggregation merely to hide partial status.
-
-## Focused detail-page planning (0.23)
-
-The exact suggested row-detail request for an existing selected SPL table uses one evidence-scoped `rowDetail` plan. The model chooses a verified raw row field and one to three chart pipelines; the app assigns collision-free IDs, full-width chart rows, safe pre-aggregation filters, wildcard defaults, table navigation and a placed Back button to the original page. Existing sources, projections and page geometry remain exact. Every native, actual-query, output-field, scope and measurement guard still runs. Failed detail plans are recompiled against the original document within the unchanged turn budget; no partial new page is published. General edited requests, existing navigation, ambiguous row fields, files and SPL2 retain their existing paths and qualification boundaries.
-
-Wide tables in ordinary blank-canvas composition receive a full row rather than sharing a narrow column. Explicit geometry and existing dashboards retain their existing contracts. See [task benchmark](model-benchmark.md) for the synthetic regression protocol; a score does not authorize a model or establish native parity.
+**Next:** [User guide](user-guide.md) · [Troubleshooting](troubleshooting.md) · [Support and updates](support-policy.md)

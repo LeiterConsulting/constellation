@@ -15,7 +15,12 @@ import Modal from '@splunk/react-ui/Modal';
 import MessageBar from '@splunk/react-ui/Message';
 import SplunkThemeProvider from '@splunk/themes/SplunkThemeProvider';
 import type { DashboardContextProviderProps } from '@splunk/dashboard-context';
-import Preview from './Preview';
+import Preview from './PreviewLoader';
+import Brand from './Brand';
+import DashboardImages from './DashboardImages';
+import PortableDashboard from './PortableDashboard';
+import { readPortable, type PortableDashboard as PortableFile } from './portableAssets';
+import { placeDashboardImage } from './dashboardAssets';
 import { applyEdit, cleanDashboardUrl, createBlank, createStarter, validateDefinition, fromStudioXml, type Edit, type Revision, type StudioDefinition } from './document';
 import { isSplunk, providerRequest, providerLabel, failureActivity, type ProviderSettings } from './api';
 import Settings from './Settings';
@@ -45,6 +50,8 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
   const [collapsed, setCollapsed] = useState(false);
   const [revision, setRevision] = useState<Revision>(() => ({ number: 0, definition: createBlank() }));
   const [brief, setBrief] = useState<DashboardBrief>({ purpose: '', requirements: '' });
+  const [portable,setPortable] = useState<false | 'export' | PortableFile>(false);
+  const [imagesOpen, setImagesOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const moreFocus = useRef<HTMLButtonElement>(null);
   const [history, setHistory] = useState<Revision[]>([]);
@@ -89,7 +96,7 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
   const lastDataScope = useRef<DataScope | null>(null);
   const [dataProfile, setDataProfile] = useState<DataProfile | null>(null);
   const [discovery, setDiscovery] = useState<DataDiscovery | null>(null);
-  const [dataChooser, setDataChooser] = useState<{ scope?: DataScope | null; goal?: string } | null>(null);
+  const [dataChooser, setDataChooser] = useState<{ scope?: DataScope | null; goal?: string; sourceId?: string } | null>(null);
   const composerInput = useRef<HTMLTextAreaElement>(null);
   const selectionToggle = useRef<HTMLButtonElement>(null);
   const conversationLauncher = useRef<HTMLButtonElement>(null);
@@ -107,9 +114,9 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
   const [environment, setEnvironment] = useState<Environment | null>(null);
   const [environmentOpen, setEnvironmentOpen] = useState(false);
   const [environmentError, setEnvironmentError] = useState('');
-  const dialogOpen = !!(modal || pagesOpen || settingsOpen || saveOpen || detailsOpen || environmentOpen || dataChooser);
+  const dialogOpen = !!(imagesOpen || modal || pagesOpen || settingsOpen || saveOpen || detailsOpen || environmentOpen || dataChooser);
   const previewEarliest = dataContext?.earliest || nativePreviewRange(revision.definition);
-  const searches = useSearchPreview(revision.definition, tokens, previewEarliest);
+  const searches = useSearchPreview(revision.definition, tokens, previewEarliest, activeTab);
   revisionRef.current = revision;
   const empty = Object.keys(revision.definition.visualizations).length === 0 && Object.keys(revision.definition.inputs || {}).length === 0;
   const hasConversation = messages.some(message => message.user);
@@ -245,7 +252,7 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
   const load = async (definition: StudioDefinition) => {
     generation.current?.abort(); generation.current = null; setThinking(false);
     setBusy(true);
-    try { if (unavailableDraft || await persistence.flush()) activate(definition); } finally { setBusy(false); }
+    try { if (!unavailableDraft && !await persistence.flush()) return false; activate(definition); return true; } finally { setBusy(false); }
   };
   const submit = async (request?: string, scopeOverride?: DataScope) => {
     const text = (request || prompt).trim(); if (!text || !storageReady || connectionLoading) return;
@@ -277,7 +284,7 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
           setHistory(previous => [...previous.slice(-19), previousRevision]); setFuture([]); setRevision(next); setSaved(null);
           updated = next;
           setSelected(value => validFocus(next.definition,value) ? value : '');
-          setStatus(result.recovery&&result.recovery.modelCalls>1?'Dashboard updated after automatic recovery.':'Dashboard updated.');
+          setStatus(result.repaired?'Dashboard updated after automatic recovery.':'Dashboard updated.');
         } else setStatus(result.dataContext && fieldDefinitionKey(result.dataContext) !== fieldDefinitionKey(scopeOverride || dataContext) ? 'Field definitions updated.' : 'The agent replied. The document is unchanged.');
         setActivity([...result.activity, ...(result.validationNotes || []).map(note => `Corrected during validation: ${note}`),
           ...(result.recovery ? [`${result.recovery.modelCalls} model requests · ${result.recovery.queryChecks} search checks${typeof result.recovery.seconds==='number'?` · ${Math.round(result.recovery.seconds)} seconds`:''}.`] : [])]); setProposals({ key: promptContextKey(updated.number, updated.definition, selected, activeTab, result.dataContext || scopeOverride || dataContext, {brief:result.brief || brief,messages:[...messages,{user:true,text}]}), items: result.suggestions }); setAttachments([]); addMessage(result.message);
@@ -307,15 +314,17 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
     if (unavailableDraft || await persistence.flush()) setModal('open');
   };
   return <SplunkThemeProvider family="enterprise" colorScheme={theme} density="compact"><GlobalStyle/><Shell>
-    <Header><h1>Constellation</h1><Actions style={{ marginLeft: 'auto' }}>
+    <Header><Brand/><Actions style={{ marginLeft: 'auto' }}>
       <Button onClick={event => { modalReturnFocus.current = event.currentTarget; setSettingsOpen(true); }} disabled={!isSplunk()}>Settings</Button>
       <Button onClick={() => void load(createBlank())} disabled={busy || (!storageReady && !unavailableDraft)}>New dashboard</Button>
       <Button onClick={event => void openPicker(event.currentTarget)} disabled={busy || thinking || (!storageReady && !unavailableDraft)}>Dashboards</Button>
       <Button appearance="primary" onClick={event => { modalReturnFocus.current = event.currentTarget; void persistence.flush().then(ok => { if (ok) setSaveOpen(true); }); }} disabled={busy || !isSplunk() || empty || thinking || !storageReady}>Save to Splunk</Button>
       <Dropdown focusToggleReasons={['escapeKey', 'tabKey', 'toggleClick']} toggle={<Button elementRef={moreFocus} isMenu>More</Button>}><Menu style={{ width: 220 }}>
+        <Menu.Item disabled={thinking || !storageReady || !isSplunk()} onClick={() => { modalReturnFocus.current = moreFocus.current; setImagesOpen(true); }}>Images and icons</Menu.Item>
         <Menu.Item disabled={thinking || !storageReady} onClick={() => { modalReturnFocus.current = moreFocus.current; void persistence.flush().then(ok => { if (ok) setDetailsOpen(true); }); }}>Draft details and history</Menu.Item>
         <Menu.Item disabled={empty || !isSplunk() || thinking} onClick={() => void (async () => { if (!await persistence.flush()) return; const link = workspaceLink(window.location.href, draftId, activeTab, selected || undefined); try { await navigator.clipboard.writeText(link); setStatus('Copied a private draft link. Splunk access is required.'); } catch { setCopiedLink(link); modalReturnFocus.current = moreFocus.current; setModal('link'); } })()}>Copy draft link</Menu.Item>
         <Menu.Item onClick={exportJson}>Export JSON</Menu.Item>
+        <Menu.Item disabled={!isSplunk() || thinking || !storageReady} onClick={()=>{modalReturnFocus.current=moreFocus.current;setPortable('export');}}>Export with assets</Menu.Item>
         <Menu.Item onClick={() => { modalReturnFocus.current = moreFocus.current; setModal('source'); }}>Show source</Menu.Item>
         <Menu.Item disabled={!isSplunk() || thinking} onClick={() => { modalReturnFocus.current = moreFocus.current; setEnvironmentOpen(true); setEnvironmentError(''); void providerRequest<Environment>('environment', { probe: true }).then(setEnvironment).catch(error => setEnvironmentError(error instanceof Error ? error.message : 'Environment discovery failed.')); }}>Environment</Menu.Item>
         <Menu.Item onClick={() => setTheme(previous => previous === 'light' ? 'dark' : 'light')}>{theme === 'light' ? 'Dark' : 'Light'} theme</Menu.Item>
@@ -330,7 +339,11 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
         {future.length ? <Button disabled={thinking} onClick={() => { const next = future[future.length - 1]; setHistory(items => [...items, revision]); setFuture(items => items.slice(0, -1)); setRevision({ ...next, number: revision.number + 1 }); setSaved(null); setStatus('Document change restored.'); }}>Redo</Button> : null}
       </Actions></CanvasHeading>
       {!empty || hasConversation || dataContext ? <CanvasTools aria-label="Dashboard controls"><Dropdown focusToggleReasons={['escapeKey', 'tabKey', 'toggleClick']} toggle={<Button isMenu>{dataContext?.index || (dataContext ? 'Existing search' : 'Searches')} · {previewRanges.find(range => range.value === previewEarliest)?.label}</Button>}><ControlPopover aria-label="Data and preview controls">
-        {!empty || hasConversation ? <Button disabled={thinking || !storageReady || !isSplunk()} onClick={event => { modalReturnFocus.current = event.currentTarget; setDataChooser({ scope: dataContext }); }}>{dataContext ? `Data: ${dataContext.index || 'existing search'}` : 'Choose Splunk data'}</Button> : null}
+        {!empty || hasConversation ? <Button disabled={thinking || !storageReady || !isSplunk()} onClick={event => {
+          modalReturnFocus.current = event.currentTarget;
+          const sourceId = revision.definition.visualizations[selected]?.dataSources?.primary || (revision.definition.inputs as Record<string, {dataSources?: Record<string,string>}> | undefined)?.[selected]?.dataSources?.primary;
+          setDataChooser(sourceId ? {sourceId,scope:{query:'',earliest:dataContext?.earliest || nativePreviewRange(revision.definition),language:'spl'}} : {scope:dataContext});
+        }}>{dataContext ? `Data: ${dataContext.index || 'existing search'}` : 'Choose Splunk data'}</Button> : null}
       {dataContext ? <><Muted>{dataContext.sourcetype ? `Sourcetype: ${dataContext.sourcetype}` : dataContext.query ? 'Using your existing search' : 'All sourcetypes in the selected index'}</Muted>
         <ControlGroup label="Preview range"><Select value={dataContext.earliest} disabled={thinking} onChange={(_event, { value }) => setDataContext({ ...dataContext, earliest: value as DataScope['earliest'] })}>
           {previewRanges.map(range => <Select.Option key={range.value} {...range}/>)}</Select></ControlGroup></> : null}
@@ -345,7 +358,7 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
         const id = newDraftId();
         try { const record = await persistence.sync.save(id, { ...snapshot, definition: { ...snapshot.definition, title: `${snapshot.definition.title || 'Dashboard'} · copy` } }); activate(record.state.definition, record); }
         catch (failure) { setStatus(failure instanceof Error ? failure.message : 'A new draft could not be saved.'); }
-      })()}>Save as new draft</Button></Actions></MessageBar> : null}
+      })()}>Save as new draft</Button></Actions>{persistence.diagnostic ? <details><summary>Save details</summary><Muted>{persistence.diagnostic}</Muted></details> : null}</MessageBar> : null}
       {selecting?<Muted role="status">Select an element on the canvas to focus the conversation. Escape cancels; the focus list also supports keyboard selection.</Muted>:null}
       {unavailableDraft ? <EmptyCanvas $floating={floating && !collapsed} aria-label="Unavailable draft">
         <h2>This draft isn’t available.</h2>
@@ -359,7 +372,7 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
           <IdeaText><strong>{idea.label}</strong><span>{idea.reason}</span></IdeaText>
         </IdeaButton>)}</IdeaGrid><Muted role="status">{starters.loading ? 'Finding useful questions in your recent data…' : starters.ideas.length ? 'Based on inspected fields in recent data. Choose a question to edit before building.' : discovery ? discovery.warning || 'Choose data or bring an existing search to find a useful starting question.' : isSplunk() ? 'Checking the data available in this Splunk instance…' : 'Open the installed Splunk app to discover real data.'}</Muted></> : null}
         {connection?.capabilities?.images ? <Actions><Button onClick={() => { setCollapsed(false); attachmentInput.current?.click(); }} disabled={thinking}>{connection.capabilities.pdf ? 'Start from a sketch or PDF' : 'Start from a sketch'}</Button></Actions> : null}
-      </EmptyCanvas> : <Preview definition={revision.definition} revision={revision.number} tokens={tokens} activeTab={activeTab} onTokens={onTokens} onTab={onTab} onSelect={onSelect} searchResults={searches.results} searchVersion={searches.version} searchMessages={searches.messages} selected={selected} selecting={selecting} nativeTypes={environment?.visualizations}/> }
+      </EmptyCanvas> : <Preview definition={revision.definition} revision={revision.number} documentId={draftId} tokens={tokens} activeTab={activeTab} onTokens={onTokens} onTab={onTab} onSelect={onSelect} searchResults={searches.results} searchMessages={searches.messages} selected={selected} selecting={selecting} nativeTypes={environment?.visualizations} cascadingInputs={environment?.features.cascadingInputs}/> }
       {status ? <Muted role="status">{status}</Muted> : null}{saved ? <Link to={saved.url} openInNewContext appearance="standalone">Open saved dashboard in native Studio</Link> : null}
       </Canvas>
       <Conversation ref={conversationElement} style={{ height: panelHeight }} $floating={floating} $collapsed={collapsed} aria-label="Dashboard conversation">
@@ -402,17 +415,23 @@ export default function App({ initialColorScheme }: { initialColorScheme: 'light
       onDeleted={id => { if (id === draftId) activate(createBlank(), undefined, true); }}
       onNative={item => activate(fromStudioXml(item.xml))}
       onImport={() => { setImportError(''); setModal(null); fileInput.current?.click(); }} onExample={() => activate(createStarter())}/> : null}
-    <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Choose a Studio JSON file" onChange={async event => {
+    <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Choose a dashboard file" onChange={async event => {
       const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
-      try { if (file.size > 1_000_000) throw new Error('Choose a definition under 1 MB.'); await load(validateDefinition(JSON.parse(await file.text()))); }
+      try { if (file.size > 18_000_000) throw new Error('Choose a portable file under 18 MB.'); const value=JSON.parse(await file.text()); if(value?.format==='constellation-dashboard')setPortable(await readPortable(value)); else await load(validateDefinition(value)); }
       catch (failure) { setImportError(failure instanceof SyntaxError ? 'This file is not valid Studio JSON. Check the file and try again.' : failure instanceof Error ? failure.message : 'The file could not be opened.'); }
     }}/>
     {dataChooser ? <DataChooser discovery={discovery} initial={dataChooser.scope} initialGoal={dataChooser.goal ?? prompt} returnFocus={modalReturnFocus}
+      definition={revision.definition} tokens={tokens} sourceId={dataChooser.sourceId}
       onClose={() => closeDialog(() => setDataChooser(null))} onBuild={async (scope, request) => { setDataContext(scope); void submit(request, scope); }}/> : null}
     {pagesOpen?<PageManager definition={revision.definition} purposes={pagePurposes} activeTab={activeTab} returnFocus={modalReturnFocus} onClose={()=>closeDialog(()=>setPagesOpen(false))} onSave={(id,name,purpose)=>{
       const before=revisionRef.current,next={number:before.number+1,definition:changePage(before.definition,id,name)};
       setHistory(items=>[...items.slice(-19),before]);setFuture([]);setRevision(next);setPagePurposes(values=>({...values,[id]:purpose}));setActiveTab(id);setSelected(`page:${id}`);setSaved(null);setStatus('Page updated. Describe what you want on this page in the conversation.');
     }}/>:null}
+    {portable ? <PortableDashboard definition={revision.definition} file={portable==='export'?undefined:portable} onImport={load} returnFocus={modalReturnFocus} onClose={()=>closeDialog(()=>setPortable(false))}/> : null}
+    {imagesOpen ? <DashboardImages returnFocus={modalReturnFocus} onClose={() => closeDialog(() => setImagesOpen(false))} onChoose={asset => {
+      const next=placeDashboardImage(revision.definition,asset,activeTab,selected);
+        setHistory(items=>[...items.slice(-19),revision]);setFuture([]);setRevision({number:revision.number+1,definition:next.definition});setSaved(null);setImagesOpen(false);onSelect(next.id);addMessage('Updated the dashboard asset. Select it and ask for a change to refine its size or placement.');
+    }}/> : null}
     {detailsOpen ? <DraftDetails id={draftId} brief={brief} scope={dataContext ? `${dataContext.index || 'Existing search'} · ${previewRanges.find(range => range.value === dataContext.earliest)?.label}` : ''} returnFocus={modalReturnFocus}
       onClose={() => { setDetailsOpen(false); requestAnimationFrame(() => modalReturnFocus.current?.focus()); }} onSave={value => { setBrief(value); setProposals(null); setStatus('Dashboard brief updated.'); }}
       onRestore={async version => { if (!await persistence.flush()) throw new Error('Save the current draft before restoring a version.'); const current = await readDraft(draftId); const record = await providerRequest<DraftRecord>('drafts', { action: 'restore_revision', id: draftId, version: current.version, revision: version }); activate(record.state.definition, record); setStatus('Earlier dashboard restored. Your conversation and the previous version are retained.'); }}/>:null}

@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
+    # GitHub provides Python 3.9 builds on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python: ['3.9', '3.13']
@@ -28,6 +29,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests
       - run: python scripts/check_repository.py
+      - run: python scripts/check_documentation.py
 
   frontend-and-package:
     runs-on: ubuntu-latest

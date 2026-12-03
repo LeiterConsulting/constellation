@@ -5,7 +5,8 @@ import sys
 from splunk.persistconn.application import PersistentServerConnectionApplication
 import splunk.rest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from provider_service import ProviderService, ProviderError
+from provider_service import ProviderError, user_provider
+from openai_connection import request as openai_request
 from search_service import SearchService
 from agent_service import AgentService
 from draft_service import DraftService
@@ -13,7 +14,7 @@ from data_service import DataService
 from dashboard_library import DashboardLibrary
 from authoring_progress import AuthoringProgress
 from credential_store import CredentialStore
-from openai_connection import OpenAIStoreProxy, OpenAIClientProxy
+from dashboard_dependencies import DashboardDependencies
 
 
 def author(service, runtime, body):
@@ -54,11 +55,11 @@ class ConstellationHandler(PersistentServerConnectionApplication):
             if not isinstance(body, dict):
                 raise ProviderError('Expected a JSON object.')
             runtime = SearchService(session['user'], session['authtoken'])
-            from connection_store import ConnectionStore, ConnectionPreferences
-            store = ConnectionStore(OpenAIStoreProxy(runtime), ConnectionPreferences(session['user'], session['authtoken']))
-            service = ProviderService(store, client=OpenAIClientProxy(runtime), runtime=runtime)
+            service = user_provider(runtime)
             routes = {('GET','settings'): service.settings, ('POST','settings'): lambda: service.save(body),
                       ('POST','models'): service.models, ('POST','test'): service.test,
+                      ('GET','openai_tls'): lambda: openai_request(runtime, 'tls'),
+                      ('POST','openai_tls'): lambda: openai_request(runtime, 'tls', body),
                       ('POST','assist'): lambda: service.assist(body),
                       ('POST','author'): lambda: author(service, runtime, body),
                       ('POST','run'): lambda: AuthoringProgress(session['user'], session['authtoken']).operation(body),
@@ -66,7 +67,8 @@ class ConstellationHandler(PersistentServerConnectionApplication):
                       ('POST','environment'): lambda: runtime.environment(body.get('probe') is True),
                       ('GET','datasets'): runtime.datasets,
                       ('GET','discovery'): lambda: DataService(runtime).discovery(),
-                      ('POST','profile'): lambda: DataService(runtime).profile(body),
+                      ('POST','dependencies'): lambda: DashboardDependencies(runtime).operation(body),
+                      ('POST','profile'): lambda: DataService.inspect_request(runtime, body),
                       ('GET','drafts'): lambda: DraftService(session['user'], session['authtoken']).listing(),
                       ('POST','drafts'): lambda: DraftService(session['user'], session['authtoken']).operation(body),
                       ('POST','library'): lambda: DashboardLibrary(DraftService(session['user'], session['authtoken'])).operation(body),
@@ -84,6 +86,8 @@ class ConstellationHandler(PersistentServerConnectionApplication):
                 payload['validationError'] = error.validation_error
             if getattr(error, 'recovery', None):
                 payload['recovery'] = error.recovery
+            if getattr(error, 'draft_diagnostics', None):
+                payload['draftDiagnostics'] = error.draft_diagnostics
             return {'status': error.status, 'payload': payload, 'headers': {'Cache-Control': 'no-store'}}
         except Exception as error:
             # Framework/transport exceptions can contain secrets. Never echo or log them.
