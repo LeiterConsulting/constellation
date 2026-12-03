@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 — December 3, 2026
+
+- Move the production bundle to Vite 8.3.8 and preserve the previous browser compilation targets.
+- Resolve Splunk UI component exports consistently and keep bundled Lodash compatible with Splunk Web’s RequireJS loader.
+- Update Splunk React Icons to 5.16.0, Splunk Themes to 1.13.0, TypeScript to 7.0.2, and Vitest to 5.1.1.
+- Update the CI actions for checkout, Node.js setup, and Python setup. [Release evidence](docs/validation.md#113-build-74)
+
 ## 1.1.2 — December 3, 2026
 
 - Add administrator-controlled certificate trust for direct OpenAI on a search head. Choose server defaults or a managed PEM CA bundle, and test the route with a key-free request before saving. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust)

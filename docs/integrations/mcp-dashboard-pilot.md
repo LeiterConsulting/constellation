@@ -1,6 +1,6 @@
 # Constellation MCP pilot
 
-The opt-in MCP pilot in Constellation 1.1.2 adds source inspection, dashboard creation, and receipt recovery to [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) through Splunk MCP Server. Use it on a single Enterprise test search head with backed-up drafts and intended pilot authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for recovery.
+The opt-in MCP pilot in Constellation 1.1.3 adds source inspection, dashboard creation, and receipt recovery to [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) through Splunk MCP Server. Use it on a single Enterprise test search head with backed-up drafts and intended pilot authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for recovery.
 
 Install Constellation and Splunk MCP Server on the same Enterprise search head. Discovery runs separately and needs a verified MCP profile for the Splunk user who can search the source and own the result. Dashboard authoring is available in [Discovery Tool 3.0.0](https://github.com/LeiterConsulting/splunk-discovery-tool/releases/tag/v3.0.0). The [capabilities chart](../../README.md#capabilities-by-version) records the tested combinations.
 
@@ -19,7 +19,7 @@ The fixture accepts one administrator-approved literal index, an optional litera
 
 ## Install and test
 
-1. Verify the package checksum, install or update through Splunk App Management and check **1.1.2 / build 73**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
+1. Verify the package checksum, install or update through Splunk App Management and check **1.1.3 / build 74**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
 2. [Register or verify the tools](#register-the-mcp-tools). Check the exact `tools/list` names and input schemas on the author's MCP connection.
 3. Set `mode = probe` in the app's administrator-managed `local/constellation_mcp_pilot.conf` and set `allowed_users` to the comma-separated exact Splunk usernames of the disposable authors. Each author also needs Splunk's `mcp_tool_execute` capability and a client authenticated as that author. Reopen the signed-in client connection. Exercise Create and Status and compare the create digest to SHA-256 of the parsed brief serialized as JSON with sorted keys, compact separators and ASCII escaping. Use quotes, a backslash, a literal dollar sign and Unicode in the synthetic title. Capture the actual MCP envelope and elapsed time in private evidence. [Splunk MCP role configuration](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.0/configure-the-splunk-mcp-server)
 4. As the second ordinary author, call both tools while asserting the first author's `expected_user`. Confirm `identity_unavailable` and the absence of artifact links. Repeat with the second author's own expected username and a separate MCP session. Inspect the same forwarded identity using Splunk's current context. An administrator's connection cannot establish this gate.
@@ -38,7 +38,7 @@ web_base = https://splunk.example.com/splunk/en-US
 
 ## Register the MCP tools
 
-Install Splunk MCP Server first and confirm that its **Tools** page loads. Install or upgrade to Constellation 1.1.2 using Splunk app management. In **Splunk MCP Server → Tools**, search for `constellation` with all statuses selected. Expect the three names below. New entries start disabled. Existing entries keep their definition and enabled state.
+Install Splunk MCP Server first and confirm that its **Tools** page loads. Install or upgrade to Constellation 1.1.3 using Splunk app management. In **Splunk MCP Server → Tools**, search for `constellation` with all statuses selected. Expect the three names below. New entries start disabled. Existing entries keep their definition and enabled state.
 
 If MCP Server was installed later, or the catalog was unavailable during installation, an administrator with `mcp_tool_admin` can retry by sending an empty `POST /services/constellation/mcp/registration` to the trusted Splunk management endpoint. A `complete` receipt confirms that all three names are registered. A `deferred` receipt means the catalog could not be read or a missing entry could not be created. Check MCP Server and KV Store readiness and look for a tool-name conflict before retrying.
 

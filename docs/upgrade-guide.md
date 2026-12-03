@@ -30,6 +30,8 @@ Constellation 1.1.1 adds missing MCP tools during app reload when Splunk MCP Ser
 
 Constellation 1.1.2 uses the worker’s existing trust settings by default for direct OpenAI. Administrators can provision and test a managed CA bundle on the search head. Saving the trust selection affects newly started direct OpenAI requests. The MCP v1 contract is unchanged. [OpenAI certificate trust](providers.md#openai-certificate-trust) · [1.1.2 verification](validation.md#112-build-73)
 
+Constellation 1.1.3 ships a new Vite 8 browser bundle. Refresh existing workspace tabs after the upgrade so they load the new assets. Draft schema 3, portable format 5, and the MCP v1 contract remain compatible. [1.1.3 verification](validation.md#113-build-74)
+
 The 1.1.0 release record identifies the exact final-package upgrade test. The preceding preview.2 upgrade also preserved MCP entries, pilot settings, receipts, and private artifacts. Chat and Report both created dashboards on that build. [Upgrade evidence](validation.md#110-build-71) · [Preview.2 walkthrough](validation.md#published-package-upgrade--november-23-2026)
 
 As an intended ordinary author:
