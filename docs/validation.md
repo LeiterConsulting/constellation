@@ -1,6 +1,21 @@
 # Release evidence
 
-The current release is **Constellation 1.1.2 / build 73**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+The current release is **Constellation 1.1.3 / build 74**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+
+## 1.1.3 build 74
+
+The production browser bundle uses Vite 8.3.8 with the previous compilation targets. The migration normalizes Splunk’s CommonJS component exports and keeps Lodash compatible with the RequireJS loader on Splunk Web. This patch updates the Splunk UI and development dependencies and retains the MCP v1 registration definitions.
+
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `4ff7df79e0193b74dfb803d895bbc86f99798c510258db3328f5ce37b7218e81`. One app root and 561 regular files with no macOS metadata, local configuration, or certificate bundles. |
+| Package comparison | Compared with the browser-qualified Vite 8 candidate, only `default/app.conf` changed to identify version 1.1.3 and build 74. The separate MCP registration JSON retains SHA-256 `9b796a6721f26ddd7c7dd1dc39b6a1a23af82b042da1cf636ddbe2592e12597a`. |
+| Local validation | 709 Python tests, 153 frontend tests, the production build, and the browser-load budget passed. The initial JavaScript measured 1,615,841 bytes raw and 461,110 bytes gzip. The Studio renderer remained deferred. |
+| Local AppInspect 4.4.0 precert | Zero errors, failures, or future failures, with eight warning checks and one skipped check. |
+| Docker upgrade and browser | The exact 1.1.3 archive upgraded the published 1.1.2 release on Enterprise 10.4.4. Six installed browser assets matched the archive. Chromium opened the workspace and Settings, rendered both sample pages, switched themes, returned keyboard focus, floated and docked the conversation, and opened a blank dashboard. |
+
+The signed-in browser check used the bundled synthetic dashboard and a disposable Splunk administrator. Earlier sections record provider, native authoring, and Discovery qualification. AppInspect ran locally in precert mode.
 
 ## 1.1.2 build 73
 

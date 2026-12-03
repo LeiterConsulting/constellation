@@ -2,9 +2,9 @@
 
 Create and edit **Splunk Dashboard Studio** dashboards through a conversation beside a live canvas. Choose data your Splunk account can search, refine a selected chart or input, and save a normal native Studio dashboard.
 
-**Version 1.1.2** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.2) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#112-build-73)
+**Version 1.1.3** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.3) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#113-build-74)
 
-Version 1.1.2 lets administrators configure and test an approved CA bundle for direct OpenAI connections. The installer also registers missing Discovery pilot tools when Splunk MCP Server is ready. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust) · [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
+Version 1.1.3 updates the workspace build to Vite 8 and refreshes Splunk UI, TypeScript, Vitest, and CI dependencies. The installer registers missing Discovery pilot tools when Splunk MCP Server is ready. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust) · [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
 
 ## Start here
 
@@ -47,14 +47,14 @@ An administrator enables the integration, chooses an approved authoring connecti
 
 | File | Purpose |
 | --- | --- |
-| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2.tar.gz) | Install or update through Splunk app management. |
-| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
-| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
-| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.md) | Standalone guide text. The bundle includes its local images. |
-| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.pdf) | Illustrated guide for reading or printing. |
-| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/LICENSE) | First-party license accompanying the app and documentation. |
-| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
-| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/SHA256SUMS) | Verify every release download. |
+| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3.tar.gz) | Install or update through Splunk app management. |
+| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
+| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
+| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3-user-guide.md) | Standalone guide text. The bundle includes its local images. |
+| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3-user-guide.pdf) | Illustrated guide for reading or printing. |
+| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/LICENSE) | First-party license accompanying the app and documentation. |
+| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/constellation-1.1.3-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
+| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.3/SHA256SUMS) | Verify every release download. |
 
 ## Capabilities by version
 
@@ -62,7 +62,8 @@ The workspace runs on a single Linux Splunk Enterprise search head. Use the char
 
 | Constellation | Splunk Enterprise | Splunk MCP Server | Splunk Discovery Tool | Workflow and evidence |
 | --- | --- | --- | --- | --- |
-| **1.1.2** workspace | **10.2.8** (Studio 1.23.12) or **10.4.4** (Studio 1.26.6) | Not required | Not required | Create and edit dashboards, preview searches, reopen drafts, and save native Studio copies with OpenAI, Ollama, or approved AITK. Workspace flows were tested on earlier Constellation releases. [Workspace evidence](docs/validation.md#102--october-30-2026) |
+| **1.1.3** workspace | **10.2.8** (Studio 1.23.12) or **10.4.4** (Studio 1.26.6) | Not required | Not required | Create and edit dashboards, preview searches, reopen drafts, and save native Studio copies with OpenAI, Ollama, or approved AITK. Workspace flows were tested on earlier Constellation releases. [Workspace evidence](docs/validation.md#102--october-30-2026) |
+| **1.1.3** packaged workspace | **10.4.4** (Docker) | Not required | Not required | Install through Splunk, open Settings and the sample dashboard, switch pages and themes, and dock and undock the conversation. [Browser evidence](docs/validation.md#113-build-74) |
 | **1.1.2** OpenAI certificate trust | **10.2.1** and **10.4.4** (Docker) | Not required | Not required | Configure a managed CA and test certificate trust without an API key. Model discovery and the structured model test passed in the 10.2.1 browser session. [OpenAI evidence](docs/validation.md#112-build-73) |
 | **1.1.1** automatic registration | **10.4.4** | **2.0.0** | Not used | A clean Docker install registered Create, Status, and Inspect with their expected argument mappings. All three started disabled. [Install evidence](docs/validation.md#111-build-72) |
 | **1.1.1** upgrade | **10.6.1** (Docker image, patch 1) | **2.0.0** | Not used | Upgrade added missing tools and preserved existing entries and enabled states. A live MCP client listed and called Status with the pilot off. [Upgrade evidence](docs/validation.md#111-build-72) |
