@@ -1,6 +1,6 @@
 # Constellation dashboard creation over Splunk MCP
 
-MCP pilot contract v1 · Constellation 1.1.0
+MCP pilot contract v1 · Constellation 1.1.x
 
 An explicit request to create a dashboard from a Discovery conversation or report produces a private Dashboard Studio view and a private editable Constellation draft. Discovery displays **Open dashboard** and **Edit in Constellation** from the returned receipt. A dashboard opened in Studio is an independent copy. To publish later draft edits, the author uses **Save to Splunk** to create another copy. [Splunk Discovery Tool repository](https://github.com/LeiterConsulting/splunk-discovery-tool)
 

@@ -18,6 +18,8 @@ Constellation's main and control handlers use the current user's session, roles 
 
 Provider output is parsed as structured edits and validated before atomic application. The app rejects unsupported code/properties, unresolved unsafe query tokens and commands outside its bounded read-only preview subset. These checks reduce risk; they are not a formal sandbox or a guarantee of analytical correctness. Broader permission, isolation and deployment qualification remains open.
 
+The MCP install-time registration endpoint requires Splunk’s `mcp_tool_admin` capability. It forwards the existing session only to Splunk’s local MCP management endpoint. It accepts no caller-supplied definitions, names or destinations. It can create the three package-defined registrations and preserves existing tools and enabled states. Pilot mode defaults to off.
+
 ## Credentials
 
 Direct-provider keys are configured through the installed Settings interface and stored in Splunk's encrypted credential store using per-user IDs, app scope, owner/app checks and empty read/write role grants. The backend does not return saved keys to the form or store them in browser storage. Splunk administrators retain credential-management authority. New/replacement key entry requires HTTPS, except for loopback development origins. New credentials start as empty placeholders; owner-only ACLs are verified before the real key is written. A separate owner-only handler performs encrypted storage operations under system authentication after verifying the real caller and deriving the credential path exclusively from that identity. Ordinary authors receive no credential-store capabilities. The main handler sees saved-key presence metadata, not saved keys.

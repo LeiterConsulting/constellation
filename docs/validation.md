@@ -1,6 +1,21 @@
 # Release evidence
 
-The current release is **Constellation 1.1.0 / build 71**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+The current release is **Constellation 1.1.1 / build 72**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+
+## 1.1.1 build 72
+
+This release adds install-time registration on a single Enterprise search head. The packaged tool names, arguments, route mappings and pilot default are the same as in 1.1.0.
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `12fce26a9836b81025e0e8509b21a512ca39926fbaab0af07bed23866bf63782`. One app root and 560 regular files, with no macOS metadata or local configuration. |
+| Root cause | The native declaration probe passed the MCP signature check. AppInspect 4.4.0's general static-directory allowlist rejected the signature JSON. The Enterprise 10.6.1 Docker probe (patch 1) with both declarations also left the catalog empty after installation. |
+| Clean install | Enterprise 10.4.4 Docker with MCP Server 2.0.0. The app install registered all three previously absent definitions before any restart. All three started disabled, and the argument contracts and execution mappings matched the packaged definitions. |
+| Upgrade | Enterprise 10.6.1 Docker (patch 1) with MCP Server 2.0.0. Upgrade from 1.1.0 filled two missing entries and preserved an existing enabled entry with a custom title, plus a separate app's entry. |
+| Retry and access | An MCP administrator retry created zero entries on both instances. An ordinary Splunk user received HTTP 403. An MCP client listed the previously enabled Status tool and received `feature_disabled` when calling it with the pilot off. |
+| Local validation | 702 Python tests, including a Python 3.9 run, 151 frontend tests, and the production build passed. AppInspect 4.4.0 precert reported zero errors, failures, or future failures, eight warning checks, and one skipped check. |
+
+These tests used disposable Docker instances. The install path uses Splunk's documented app reload trigger and MCP catalog API. The full Discovery Chat and Report creation walkthrough used preview.2. The 1.1.1 package was checked for registration and Status. Independent acceptance and Cloud certification are outside this record.
 
 ## 1.1.0 build 71
 
