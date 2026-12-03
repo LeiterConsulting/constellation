@@ -59,6 +59,8 @@ The optional MCP pilot reuses the caller-scoped authoring service. Its authoring
 
 The optional MCP inspection endpoint uses the same verified caller and bounded source profiler. It returns sample coverage for the selected source without calling a provider or opening the creation ledger. Discovery can display the sample while the user reviews the plan. Create repeats source inspection and validates under the caller's current permissions. [MCP inspection contract](integrations/mcp-dashboard-contract.md#optional-source-inspection)
 
+Splunk Enterprise calls the 1.1.1 registration endpoint during app reload. It uses the forwarded Splunk session and the documented MCP management API to create only missing definitions from the packaged manifest. Existing entries and enablement are kept. The registration endpoint requires MCP administration authority and uses fixed application scope and tool metadata. [MCP registration runbook](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools)
+
 ## Persistence and recovery
 
 Draft schema 3 stores the native definition with conversation, brief, focus, input/page state and pending references. Provider secrets and search-result caches are excluded. Revision checks and local locking serialize one search head; replication is not distributed compare-and-swap.
