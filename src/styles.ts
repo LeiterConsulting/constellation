@@ -1,4 +1,4 @@
-import Button from '@splunk/react-ui/Button';
+import { Button } from './splunkUi';
 import styled, { createGlobalStyle } from 'styled-components';
 import { variables as v } from '@splunk/themes';
 

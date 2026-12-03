@@ -1,5 +1,4 @@
-import CollapsiblePanel from '@splunk/react-ui/CollapsiblePanel';
-import Link from '@splunk/react-ui/Link';
+import { CollapsiblePanel, Link } from './splunkUi';
 import { createURL } from '@splunk/splunk-utils/url';
 import styled from 'styled-components';
 import { variables as v } from '@splunk/themes';

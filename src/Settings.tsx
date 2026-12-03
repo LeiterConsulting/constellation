@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import ComboBox from '@splunk/react-ui/ComboBox';
-import Select from '@splunk/react-ui/Select';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Text from '@splunk/react-ui/Text';
-import Modal from '@splunk/react-ui/Modal';
-import Message from '@splunk/react-ui/Message';
+import { Button, ComboBox, ControlGroup, Message, Modal, Select, Text } from './splunkUi';
 import { providerRequest, secureSettingsOrigin, type ProviderSettings, type ProviderName, type ModelReadinessReport } from './api';
 import ModelReadiness from './ModelReadiness';
 import AitkSetupGuide from './AitkSetupGuide';

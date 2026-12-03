@@ -1,4 +1,4 @@
-import Table from '@splunk/react-ui/Table';
+import { Table } from './splunkUi';
 import type { DataProfile } from './data';
 import { profileFields } from './datasetQuestions';
 import { fieldMeaning, sampleCoverage, unitHint } from './fieldContext';

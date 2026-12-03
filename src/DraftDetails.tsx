@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import Modal from '@splunk/react-ui/Modal';
-import Button from '@splunk/react-ui/Button';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import TextArea from '@splunk/react-ui/TextArea';
-import Message from '@splunk/react-ui/Message';
+import { Button, ControlGroup, Message, Modal, TextArea } from './splunkUi';
 import { providerRequest, isSplunk } from './api';
 import type { DashboardBrief } from './drafts';
 import { Actions, Muted } from './styles';

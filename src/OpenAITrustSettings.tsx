@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import Button from '@splunk/react-ui/Button';
-import CollapsiblePanel from '@splunk/react-ui/CollapsiblePanel';
-import ControlGroup from '@splunk/react-ui/ControlGroup';
-import Message from '@splunk/react-ui/Message';
-import Select from '@splunk/react-ui/Select';
+import { Button, CollapsiblePanel, ControlGroup, Message, Select } from './splunkUi';
 import { providerRequest } from './api';
 import { Actions, Muted } from './styles';
 
