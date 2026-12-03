@@ -1,6 +1,6 @@
 # Update and recover Constellation
 
-This guide covers the 1.0 app update boundary. It is not a promise that every earlier release can safely read newer drafts.
+This guide covers Constellation 1.x app updates. Check the qualified rollback paths before opening newer drafts in an earlier version.
 
 ## Before updating
 
@@ -23,6 +23,14 @@ Version 1.0.1 also retains schema 3 and portable format 5. Its optional save rec
 ## Verify after updating
 
 Version 1.0.2 also retains schema 3, portable format 5 and the existing credential permissions. Larger initial-board planning requires no stored-document migration. Existing definitions and conversations are preserved. The [1.0.2 qualification](validation.md#102--october-30-2026) records the update checks separately from 1.0.1.
+
+Constellation 1.1.0 retains draft schema 3, portable format 5, and the pilot's v1 MCP routes. For an update from the preview, retain the existing caller-owned drafts, dashboards, receipt store, and pilot settings. Check the enabled catalog against the separate registration JSON after updating. Follow the [registration procedure](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools) for any missing entry.
+
+Constellation 1.1.1 adds missing MCP tools during app reload when Splunk MCP Server is ready. It keeps existing catalog entries and their enabled states. After an update, check the three entries under **Splunk MCP Server → Tools**. The [runbook](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools) covers late MCP Server installation and registration retries.
+
+Constellation 1.1.2 uses the worker’s existing trust settings by default for direct OpenAI. Administrators can provision and test a managed CA bundle on the search head. Saving the trust selection affects newly started direct OpenAI requests. The MCP v1 contract is unchanged. [OpenAI certificate trust](providers.md#openai-certificate-trust) · [1.1.2 verification](validation.md#112-build-73)
+
+The 1.1.0 release record identifies the exact final-package upgrade test. The preceding preview.2 upgrade also preserved MCP entries, pilot settings, receipts, and private artifacts. Chat and Report both created dashboards on that build. [Upgrade evidence](validation.md#110-build-71) · [Preview.2 walkthrough](validation.md#published-package-upgrade--november-23-2026)
 
 As an intended ordinary author:
 

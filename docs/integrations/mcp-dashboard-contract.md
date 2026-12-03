@@ -1,6 +1,6 @@
 # Constellation dashboard creation over Splunk MCP
 
-Preview contract v1 · Constellation 1.1.0-preview
+MCP pilot contract v1 · Constellation 1.1.x
 
 An explicit request to create a dashboard from a Discovery conversation or report produces a private Dashboard Studio view and a private editable Constellation draft. Discovery displays **Open dashboard** and **Edit in Constellation** from the returned receipt. A dashboard opened in Studio is an independent copy. To publish later draft edits, the author uses **Save to Splunk** to create another copy. [Splunk Discovery Tool repository](https://github.com/LeiterConsulting/splunk-discovery-tool)
 
@@ -12,7 +12,7 @@ An explicit request to create a dashboard from a Discovery conversation or repor
 | `get_creation_status` | `constellation_get_creation_status` | `schema_version`, `request_id`, `expected_user` | Read the author's creation receipt and recover links after a lost response. |
 | `inspect_dashboard_source` | `constellation_inspect_dashboard_source` | `schema_version`, `expected_user`, `scope_json` | Optional field and sample coverage for the selected source under the authenticated caller. |
 
-The registration app ID is `constellation`. Qualify the exact names and schemas returned by `tools/list` on each supported server version. Discovery binds the two approved names to a configured instance and verifies their argument schemas. The application contract below is inside the MCP result envelope. The envelope mapping is part of the server qualification.
+The registration app ID is `constellation`. Qualify the exact names and schemas returned by `tools/list` on each server version. Discovery binds Create and Status to a configured instance and verifies their argument schemas. Inspect is optional. The application contract below is inside the MCP result envelope. The envelope mapping is part of the server qualification.
 
 Create and Status accept `schema_version: "1"` and the same caller-generated `request_id`. The client generates the ID before dispatch using a UTC timestamp and 32 lowercase hex characters from a random UUID, for example `20261120T150000Z-1ebac9f4b9284a50aee98820181a5e61`. It records the ID with the initiating turn and the current connection binding. The JSON-RPC message ID serves transport correlation only. The client supplies `expected_user` from its verified connection binding. The server compares this assertion to the authenticated Splunk session before any work. Only the session supplies authority. A mismatch returns `identity_unavailable` and reveals no operation details.
 
@@ -94,7 +94,7 @@ Synthetic `tools/call` arguments, shown with the proposed callable name:
 
 ## Receipt
 
-Every application receipt carries string `schema_version`, `request_id`, `status` and an array of `warnings` with bounded `code` and `message`. `message` is optional display text. `running` also carries `stage` (`accepted`, `authoring`, `validating`, `saving_draft` or `saving_native`) and `poll_after_ms`. `needs_input` carries one `question`. `failed` and `indeterminate` carry a safe `code`. Treat unknown statuses or versions as a client compatibility error.
+Every application receipt carries string `schema_version`, `request_id`, `status` and an array of `warnings` with bounded `code` and `message`. `message` is optional display text. `running` also carries `stage` (`accepted`, `authoring`, `validating`, `saving_draft` or `saving_native`) and `poll_after_ms`. `needs_input` carries one `question` and may carry a safe `code`. `failed` and `indeterminate` carry a safe `code`. Treat unknown statuses or versions as a client compatibility error.
 
 | Status | What Discovery shows | Links |
 | --- | --- | --- |
@@ -107,6 +107,25 @@ Every application receipt carries string `schema_version`, `request_id`, `status
 | `not_found` | No usable receipt for this connection and caller. | None. Status tool only. |
 
 For status lookup, send the same `schema_version`, `expected_user` and `request_id` without the brief.
+
+An authoring-mode `not_found` response may include `pilot.receipt_capacity` for the verified caller. Its `limit`, `retained` and `available` counts describe that caller's seven-day receipt window. `next_expiration` is the next retained receipt's expiration in UTC or null for an empty window. This lookup does not reserve capacity. It excludes the separate pilot-wide limit and one-active-request check. A Create refused with `pilot_capacity` was never admitted and has no receipt.
+
+### Actionable authoring reasons
+
+Constellation stores the reason with the terminal receipt. Status returns the same code and question as Create for that request. Earlier receipts and general clarifications may include only the question. Display the question when a client lacks a specific action for its code.
+
+| Status | Code | When to use it |
+| --- | --- | --- |
+| `needs_input` | `source_unavailable` | The selected source was unsupported or could not be inspected under the caller. An inconclusive sample belongs here. Review access, scope or time range. |
+| `needs_input` | `no_data` | A complete bounded sample returned zero rows. Try a different source or time range. The fixed fixture also uses `no_data` as a failure code. |
+| `needs_input` | `panel_coverage` | The proposed dashboard did not satisfy the approved page and panel plan or lacked usable search receipts. Simplify the selected panels. |
+| `needs_input` | `authoring_settings` | The caller has no completed provider configuration or its route or model differs from the approved configuration. Review Constellation Settings. |
+| `failed` | `provider_timeout`, `provider_connection` | The provider timed out or its connection was unavailable. Check the connection before retrying. |
+| `failed` | `model_token_limit`, `model_output_limit` | The input exceeded the model's context budget or the output reached its limit. Try a narrower plan or a suitable model. |
+| `failed` | `recovery_budget` | Authoring reached an explicit search, inference or recovery budget. Simplify the plan before retrying. |
+| `failed` | `validation_failed` | A check failed without one of the typed reasons above. |
+
+Questions use fixed text. The receipt contains no provider response body, validation trace or search text. Once saving starts, ambiguous writes still use `indeterminate` and `write_unconfirmed` or reconcile by exact readback.
 
 Example success receipt
 

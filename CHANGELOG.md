@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.2 — December 3, 2026
+
+- Add administrator-controlled certificate trust for direct OpenAI on a search head. Choose server defaults or a managed PEM CA bundle, and test the route with a key-free request before saving. [OpenAI certificate trust](docs/providers.md#openai-certificate-trust)
+
+## 1.1.1 — December 3, 2026
+
+- Register missing Constellation tools automatically during Splunk Enterprise app installation or upgrade when Splunk MCP Server is ready.
+- Preserve existing definitions and enablement. Administrators continue to choose which tools to enable and which users can author dashboards.
+- Document the Splunk Enterprise, MCP Server, and Discovery Tool versions used to verify each capability. [Capabilities chart](README.md#capabilities-by-version)
+- Keep the registration JSON for deployments that need to retry registration. [Administrator runbook](docs/integrations/mcp-dashboard-pilot.md#register-the-mcp-tools)
+
+## 1.1.0 — November 23, 2026
+
+- Release the Constellation workspace with the opt-in Discovery dashboard pilot. The three MCP tools cover source inspection, creation, and receipt lookup.
+- Retain focused recovery guidance across Create and Status, including the verified author's receipt headroom. The pilot defaults to off.
+- Distribute administrator registration JSON separately from the Splunk installer. [Upgrade and qualification evidence](docs/validation.md#110-build-71)
+
+## 1.1.0-preview.2 · MCP lab pilot
+
+- Preserve actionable source, coverage, settings, and provider outcomes across Create and Status.
+- Report the current author's receipt headroom and next expiration. Keep the default of 12 and allow up to 32 for an administrator-configured single-author lab.
+- Distribute the MCP registration definitions beside the app so existing tool entries can be reused and fresh installs can register the same v1 names, schemas, and endpoints through Splunk MCP Server.
+- Verify the published build 70 upgrade from lab build 69. The MCP catalog, pilot settings, retained receipts, drafts, and native views matched after the upgrade.
+- Rerun Discovery chat and report creation against the installed build. Both four-panel dashboards returned a private Studio view and matching editable draft, and both rendered the expected synthetic totals. [Preview evidence](docs/validation.md#110-preview2-build-70)
+
 ## 1.1.0-preview · MCP lab pilot
 
 - Add optional caller-scoped source inspection for Discovery dashboard cards. Return bounded field coverage before creation and keep full validation in Create.

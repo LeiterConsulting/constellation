@@ -1,6 +1,50 @@
 # Release evidence
 
-Current release: **Constellation 1.0.2 / build 62**, qualified October 30, 2026. The patch retains the bounded Enterprise support profile. The earlier [1.0 record](reference/validation-1.0.md) preserves the original runtime, failures and upgrade/rollback evidence. Private hosts, keys, indexed rows, user files and lab screenshots remain outside Git.
+The current release is **Constellation 1.1.2 / build 73**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+
+## 1.1.2 build 73
+
+This release adds search-head trust settings for direct OpenAI. Server defaults retain the worker’s configured certificate trust. A Splunk administrator can select a fixed host-managed PEM bundle and test it without a provider key. Both modes verify the certificate and hostname. The MCP v1 tools and registration definitions are unchanged.
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `e037a74a2f536199e1f139dadea4ba0f7bc8e9d6270f152913a6faf9c1d2a03c`. One app root and 562 regular files with no macOS metadata, local configuration, or certificate bundles. |
+| Local validation | 709 Python tests, including a Python 3.9 run, 151 frontend tests, the production build, and the browser-load budget passed. |
+| Local AppInspect 4.4.0 precert | Zero errors, failures, or future failures, with eight warning checks and one skipped check. |
+| Docker upgrade and access | An Enterprise 10.4.4 upgrade from 1.1.1 verified administrator-only trust tests and changes, rejection of missing and invalid bundles, and a return to server defaults. The ordinary-author probe reached provider authentication using a synthetic invalid key. |
+| Signed-in browser | On Enterprise 10.2.1 in Docker with an approved CA for outbound HTTPS inspection, the saved managed bundle passed the key-free connection test. Model discovery and the structured model test passed with the saved OpenAI connection. |
+
+These checks cover trust, provider access and upgrade behavior. The earlier records below describe dashboard authoring and Discovery qualification. The AppInspect result is from local precert. [Administrator setup](providers.md#openai-certificate-trust)
+
+## 1.1.1 build 72
+
+This release adds install-time registration on a single Enterprise search head. The packaged tool names, arguments, route mappings and pilot default are the same as in 1.1.0.
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `12fce26a9836b81025e0e8509b21a512ca39926fbaab0af07bed23866bf63782`. One app root and 560 regular files, with no macOS metadata or local configuration. |
+| Root cause | The native declaration probe passed the MCP signature check. AppInspect 4.4.0's general static-directory allowlist rejected the signature JSON. The Enterprise 10.6.1 Docker probe (patch 1) with both declarations also left the catalog empty after installation. |
+| Clean install | Enterprise 10.4.4 Docker with MCP Server 2.0.0. The app install registered all three previously absent definitions before any restart. All three started disabled, and the argument contracts and execution mappings matched the packaged definitions. |
+| Upgrade | Enterprise 10.6.1 Docker (patch 1) with MCP Server 2.0.0. Upgrade from 1.1.0 filled two missing entries and preserved an existing enabled entry with a custom title, plus a separate app's entry. |
+| Retry and access | An MCP administrator retry created zero entries on both instances. An ordinary Splunk user received HTTP 403. An MCP client listed the previously enabled Status tool and received `feature_disabled` when calling it with the pilot off. |
+| Local validation | 702 Python tests, including a Python 3.9 run, 151 frontend tests, and the production build passed. AppInspect 4.4.0 precert reported zero errors, failures, or future failures, eight warning checks, and one skipped check. |
+
+These tests used disposable Docker instances. The install path uses Splunk's documented app reload trigger and MCP catalog API. The full Discovery Chat and Report creation walkthrough used preview.2. The 1.1.1 package was checked for registration and Status. Independent acceptance and Cloud certification are outside this record.
+
+## 1.1.0 build 71
+
+This release carries the workspace and opt-in MCP pilot qualified in preview.2. The pilot continues to default to off. The [preview.2 walkthrough](#110-preview2-build-70) records the full Discovery Chat and Report creation runs, and the [1.0.2 record](#102--october-30-2026) preserves the earlier multi-provider workspace evidence.
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `d513a601baedf0358b5d3628ac3c220bf442c1ba12ac53e368c136c0fb1b7055`. The archive contains 557 regular files. |
+| Runtime comparison | The only changed archive member from preview.2 is `default/app.conf`, which identifies version 1.1.0 and build 71. The separate MCP registration JSON is byte-identical with SHA-256 `9b796a6721f26ddd7c7dd1dc39b6a1a23af82b042da1cf636ddbe2592e12597a`. |
+| Offline checks | 697 Python tests, 151 frontend tests, and the production build passed. |
+| Local AppInspect 4.4.0 precert | Zero errors, failures, or future failures, with eight warning checks and one skipped check. |
+| Live upgrade | The verified final archive upgraded build 70 on Enterprise 10.4.4 with MCP Server 1.2.1. No restart was required. All 17 registration definitions and their enablement, pilot and provider settings, caller roles, 18 retained receipts, 24 private draft records, and 23 private native views matched. |
+| Post-upgrade readback | Status and source inspection responded as the existing caller. The two synthetic Discovery Studio/draft pairs matched and all eight saved searches reran with the reviewed source. Both dashboards retained the expected counts of 12 requests and three failures. |
+
+This exact-archive check used the existing pilot identity. Distinct-user live acceptance, production rollout, search-head clustering, and Cloud certification require separate qualification.
 
 ## 1.0.2 — October 30, 2026
 
@@ -109,6 +153,24 @@ Human/independent reviews remain follow-up work. No unaided-user success rate, i
 ### 1.0.0 technical release candidate — October 29, 2026
 
 This heading preserves the original qualification link. Read the [complete dated 1.0 record](reference/validation-1.0.md#100-technical-release-candidate--october-29-2026). The accepted candidate bytes were published unchanged.
+
+## 1.1.0-preview.2 build 70
+
+The installable archive has SHA-256 `5fb8dfe4bd1aa82157abf46f2f676263a2492cbcef2802f7ace005f60f728dc0` and contains 557 regular files. The companion registration JSON has SHA-256 `9b796a6721f26ddd7c7dd1dc39b6a1a23af82b042da1cf636ddbe2592e12597a`. This package passed 697 Python tests, 151 frontend tests, and the production build. Local AppInspect 4.4.0 precert returned zero errors, failures, or future failures, with eight warning checks and one skipped check. Cloud certification remains separate.
+
+### Published-package upgrade — November 23, 2026
+
+The published archive upgraded build 69 to build 70 on one Splunk Enterprise 10.4.4 and MCP Server 1.2.1 test search head. Splunk reported no restart requirement. Before-and-after readback matched all 17 MCP catalog entries and their enablement, including Create, Status, and Inspect. Pilot and provider settings, caller roles, 16 retained receipts, 22 owner-private draft records, and 21 owner-private native views also matched. The install required no MCP re-registration in this lab.
+
+Discovery v3 reran Chat and Report through its saved MCP connection after the upgrade. Each one-page plan was approved without outline edits and inspection reported a complete 12-row synthetic sample. Constellation authored both plans through the existing OpenAI route. A fresh Status lookup agreed with each Create receipt, and both private Studio definitions exactly matched their editable drafts. All eight saved searches preserved the exact reviewed SPL base and the one-hour range. Both Studio views and both draft previews rendered 12 requests, three failures, a failure timeline, and a grouped service comparison.
+
+Discovery used a temporary local Ollama planner during the walkthrough. The returned Splunk Web hostname hit a certificate warning in the in-app browser, so rendering was verified through the same signed-in lab instance at its already trusted address. This run covered one existing caller and synthetic data. Distinct-user, production, and Cloud qualification remain separate.
+
+### Earlier MCP checks
+
+Splunk MCP Server 1.2.1 accepted the generated Create, Status, and Inspect definitions in an isolated disabled namespace. Readback matched the execution mappings and required arguments. Removing the disabled test entries preserved every active catalog entry.
+
+On the preceding lab build, an intentional empty source returned `needs_input/no_data`, with the same code on a fresh Status lookup. The reviewed retry saved a private native dashboard and matching draft. Safari also rendered the four-panel native views and editable drafts built from chat and report.
 
 ## 1.1.0-preview build 66
 

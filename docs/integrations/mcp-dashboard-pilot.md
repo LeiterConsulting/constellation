@@ -1,8 +1,8 @@
-# Constellation 1.1.0-preview MCP lab pilot
+# Constellation MCP pilot
 
-This package is a lab update to the `constellation` app, build 66. It adds optional dashboard source inspection to the [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) authoring path through Splunk MCP Server. Use it on a single non-production Enterprise search head with a compatible Splunk MCP Server, backed-up drafts, and ordinary test authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for app recovery.
+The opt-in MCP pilot in Constellation 1.1.2 adds source inspection, dashboard creation, and receipt recovery to [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) through Splunk MCP Server. Use it on a single Enterprise test search head with backed-up drafts and intended pilot authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for recovery.
 
-Install Constellation and Splunk MCP Server on the same Enterprise search head. Discovery runs separately and needs a verified MCP profile for the Splunk user who can search the source and own the result. For the preview, use a Discovery build that includes dashboard creation. Source inspection fits Discovery builds that advertise the optional tool on the dashboard card.
+Install Constellation and Splunk MCP Server on the same Enterprise search head. Discovery runs separately and needs a verified MCP profile for the Splunk user who can search the source and own the result. Dashboard authoring is available in [Discovery Tool 3.0.0](https://github.com/LeiterConsulting/splunk-discovery-tool/releases/tag/v3.0.0). The [capabilities chart](../../README.md#capabilities-by-version) records the tested combinations.
 
 The [v1 contract](mcp-dashboard-contract.md) defines the tool names and request envelope. The [Discovery handoff](splunk-discovery-tool-handoff.md) describes how the client uses them. Use an explicitly opted-in Discovery profile for these runs.
 
@@ -19,14 +19,14 @@ The fixture accepts one administrator-approved literal index, an optional litera
 
 ## Install and test
 
-1. Verify the package checksum, install or update through Splunk App Management and check **1.1.0-preview / build 66**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
-2. Inspect the Constellation entries in Splunk MCP Server. App Manager can register the bundled declarations. If registration is absent, use **Register MCP Tools** where available or add the API mappings through the supported tool management API. Enable them for the lab author roles and check the exact `tools/list` names and schemas using each author's own MCP connection. The test package contains the tool declarations in `default/tools.conf` and the argument schemas in `static/tool_input_payload_signatures.json`. [Splunk app registration guide](https://dev.splunk.com/enterprise/docs/devtools/splunkmcp/addmcptoapps) · [Custom tool management](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.2/managing-custom-tools-in-splunk-mcp-server)
-3. Set `mode = probe` in the app's administrator-managed `local/constellation_mcp_pilot.conf` and set `allowed_users` to the comma-separated exact Splunk usernames of the disposable authors. Each author also needs Splunk's `mcp_tool_execute` capability and a client authenticated as that author. The Constellation allowlist grants access only to its two endpoints. Reopen the signed-in client connection. Exercise both tools and compare the create digest to SHA-256 of the parsed brief serialized as JSON with sorted keys, compact separators and ASCII escaping. Use quotes, a backslash, a literal dollar sign and Unicode in the synthetic title. Capture the actual MCP envelope and elapsed time in private evidence. [Splunk MCP role configuration](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.0/configure-the-splunk-mcp-server)
+1. Verify the package checksum, install or update through Splunk App Management and check **1.1.2 / build 73**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
+2. [Register or verify the tools](#register-the-mcp-tools). Check the exact `tools/list` names and input schemas on the author's MCP connection.
+3. Set `mode = probe` in the app's administrator-managed `local/constellation_mcp_pilot.conf` and set `allowed_users` to the comma-separated exact Splunk usernames of the disposable authors. Each author also needs Splunk's `mcp_tool_execute` capability and a client authenticated as that author. Reopen the signed-in client connection. Exercise Create and Status and compare the create digest to SHA-256 of the parsed brief serialized as JSON with sorted keys, compact separators and ASCII escaping. Use quotes, a backslash, a literal dollar sign and Unicode in the synthetic title. Capture the actual MCP envelope and elapsed time in private evidence. [Splunk MCP role configuration](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.0/configure-the-splunk-mcp-server)
 4. As the second ordinary author, call both tools while asserting the first author's `expected_user`. Confirm `identity_unavailable` and the absence of artifact links. Repeat with the second author's own expected username and a separate MCP session. Inspect the same forwarded identity using Splunk's current context. An administrator's connection cannot establish this gate.
 5. Enable `mode = fixture` after the identity and mapping checks. Configure `allowed_index` as a disposable search-visible index and `web_base` as the absolute HTTPS Splunk Web base including its locale and any proxy prefix. Example values are below.
 6. Submit the sample brief as a scalar JSON string with a live `request_id`, `expected_user` and `schema_version: "1"`. Confirm both links under the same user's normal Web login. Compare the two private definitions, native rendering and editability. Call status from a new session and repeat the exact create request. Confirm one draft, one Studio view and identical IDs. Change the brief using the same ID and expect `request_conflict`.
 7. Repeat status as the second author using their own expected username and the first user's request ID. Expect `not_found`. Record timeout and response-envelope behavior through the live MCP gateway. If the original response is lost, check status before retrying. Treat `indeterminate` as an unresolved write and inspect the same receipt later.
-8. At the end of the test, set `mode = off`, disable the two MCP tools, and remove test artifacts using normal draft and dashboard controls. Retain reviewed timings and safe receipt states. The pilot receipt store keeps bounded private identity/operation metadata for seven days. It does not contain credentials, briefs, search results or definitions. Preserve the store with the lab for duplicate detection within that window.
+8. When the pilot is done, set `mode = off` and disable its MCP tools. Review which test artifacts to keep using normal draft and dashboard controls. Preserve the receipt store for duplicate detection. It retains private operation metadata for seven days.
 
 ```ini
 [pilot]
@@ -36,7 +36,24 @@ allowed_index = example_metrics
 web_base = https://splunk.example.com/splunk/en-US
 ```
 
-For manual API registration, use the `constellation` external app ID with the names below. Set execution type to `api` and map the arguments as shown. With MCP Server 1.2.1, the batch replace API accepted the original Create and Status definitions after omitting `additionalProperties` from each registered input schema and enabling the entries separately. Constellation enforces exact argument keys. To add only inspection, create and enable that entry individually. A batch replace also removes omitted entries. [Custom tool management](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.2/managing-custom-tools-in-splunk-mcp-server)
+## Register the MCP tools
+
+Install Splunk MCP Server first and confirm that its **Tools** page loads. Install or upgrade to Constellation 1.1.2 using Splunk app management. In **Splunk MCP Server → Tools**, search for `constellation` with all statuses selected. Expect the three names below. New entries start disabled. Existing entries keep their definition and enabled state.
+
+If MCP Server was installed later, or the catalog was unavailable during installation, an administrator with `mcp_tool_admin` can retry by sending an empty `POST /services/constellation/mcp/registration` to the trusted Splunk management endpoint. A `complete` receipt confirms that all three names are registered. A `deferred` receipt means the catalog could not be read or a missing entry could not be created. Check MCP Server and KV Store readiness and look for a tool-name conflict before retrying.
+
+Enable the desired entries in **Splunk MCP Server → Tools** once they are registered. Reopen the intended MCP connection, confirm the enabled names and argument schemas with `tools/list`, then try Status before commissioning Create.
+
+### Manual registration
+
+For Constellation 1.1.0 or deployments that use explicit catalog management, download the versioned `-mcp-registration.json` beside the app archive and verify its checksum.
+
+1. In the MCP Server administration UI or through `GET /services/mcp_tools?external_app_id=constellation`, check which entries already exist. Keep entries whose names, required arguments, and execution mappings match the registration JSON.
+2. On a fresh install with no entries for `constellation`, send the downloaded JSON to `POST /services/mcp_tools` as `application/json`. Use a Splunk bearer token with `mcp_tool_admin` and a verified TLS connection. The batch operation replaces the entire app namespace. If some entries already exist, submit only the missing individual tool objects from the JSON `tools` array.
+3. Enable the desired entries in the MCP Server app. The equivalent API request is `POST /services/mcp_tools` with `{"tool_id":"constellation:constellation_get_creation_status","enabled":true}` and the corresponding ID for each other tool.
+4. Open the intended user's MCP connection and run `tools/list`. Confirm the chosen tool names and required arguments. Call Status with a fresh request ID before commissioning Create.
+
+Since 1.1.1, the installer uses Splunk Enterprise's app reload trigger and the documented MCP management API. This keeps the signature JSON out of the root `static/` directory, where AppInspect 4.4.0's general allowlist rejects it. When retiring the integration, disable its tools and remove any remaining Constellation catalog entries through MCP Server administration. [Splunk app reload triggers](https://help.splunk.com/en/splunk-enterprise/administer/admin-manual/10.4/configuration-file-reference/10.4.0-configuration-file-reference/app.conf) · [Splunk custom tool management](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.2/managing-custom-tools-in-splunk-mcp-server)
 
 | Tool | Method and endpoint | Argument mapping |
 | --- | --- | --- |
@@ -45,6 +62,8 @@ For manual API registration, use the `constellation` external app ID with the na
 | `constellation_inspect_dashboard_source` | POST `/services/constellation/mcp/v1/inspect` | Map `schema_version`, `expected_user` and `scope_json` to an `application/x-www-form-urlencoded` body. |
 
 Discovery checks authoring availability by calling status with a fresh request ID and the username of its authenticated Splunk connection. For a valid caller and an absent request, the status receipt includes `pilot.mode` and `pilot.identity_verified`. The mode distinguishes `authoring`, `fixture`, and `probe`. The check reads caller and receipt state without sending a brief, invoking a model, or writing a dashboard. Normal provider, data, and save checks run when a plan is submitted. Earlier builds can return a plain `not_found` receipt when the mode is unknown to the client.
+
+The authoring receipt limit defaults to 12. Administrators can set `authoring_receipt_limit` to a value from 12 through 32 under `[pilot]` in a lab with exactly one allowlisted author. Check `pilot.receipt_capacity` on an authoring-mode Status lookup to see the current headroom and next expiration. The seven-day retention, one active creation per author, and 128-receipt global cap still apply. Lowering the limit preserves receipts and artifacts. New requests can resume once the retained count falls below the configured limit.
 
 Sample object to serialize into `brief_json`. Replace the example index with the locally approved one.
 
@@ -87,6 +106,8 @@ To test source inspection, choose a source and range on a Discovery dashboard ca
 The fixed fixture isolates transport, ownership, native writes and recovery from inference. Offline tests exercise claims, write reconciliation, link readback and authoring through the normal validation and persistence paths.
 
 ## Build evidence
+
+See the [1.1.1 release evidence](../validation.md#111-build-72) for automatic registration and Status. The [1.1.0 record](../validation.md#110-build-71) covers the earlier pilot build. The preceding [preview.2 walkthrough](../validation.md#110-preview2-build-70) records post-upgrade creation from both Discovery entry points and the browser checks.
 
 - Build 66 packaged 559 regular files. Its SHA-256 is `311b9712201d176500823f18660bcd8ac75e22ae84d840623da80d34673ee4a7`. The package passed 689 Python tests, 151 frontend tests, the production build and archive checks. Inspection has local contract and handler coverage. Live gateway qualification is pending.
 - Local AppInspect 4.4.0 passed the dedicated MCP signature check on build 66. The general static-directory check still rejects the bundled signature path. The report recorded 0 errors, 1 failure, 8 warnings and 1 skipped check.

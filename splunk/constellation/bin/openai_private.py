@@ -9,6 +9,7 @@ import re
 from connection_store import secretless
 from credential_store import CredentialStore
 from model_capabilities import attachment_parts
+from openai_tls import administration, configured_mode, trust_context
 from provider_service import OpenAIClient, ProviderError
 
 
@@ -77,6 +78,8 @@ def execute(caller, privileged, action, body=None, client=None, slot_root=None):
     context = caller.request('/services/authentication/current-context')['entry'][0]['content']
     if context.get('username') != caller.user or 'search' not in context.get('capabilities', []):
         raise ProviderError('This private connection is unavailable to this user.', 403)
+    if action == 'tls':
+        return administration(caller, context, body, client)
     # The platform verified caller is the sole authority for both ID and owner.
     store = CredentialStore(caller.user, privileged.token)
     if action == 'connection':
@@ -90,9 +93,10 @@ def execute(caller, privileged, action, body=None, client=None, slot_root=None):
     if action not in ('models', 'responses'): raise ProviderError('Unsupported OpenAI operation.', 404)
     config = store.read() or {}
     if not config.get('api_key'): raise ProviderError('Add your OpenAI key in Settings first.', 409)
-    client = client or OpenAIClient()
     request = inference_request(body, config) if action == 'responses' else None
     if action == 'models' and body is not None: raise ProviderError('This OpenAI operation does not accept a request body.')
     from inference_admission import admission
     root = slot_root or os.path.join(os.environ['SPLUNK_HOME'], 'var', 'run', 'splunk', 'constellation_openai')
-    with admission(caller.user, root, provider='openai'): return client.call(config['api_key'], action, request)
+    with admission(caller.user, root, provider='openai'):
+        client = client or OpenAIClient(trust_context(configured_mode(privileged)))
+        return client.call(config['api_key'], action, request)

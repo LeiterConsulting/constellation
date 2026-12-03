@@ -2,7 +2,7 @@
 
 Before changing repository visibility, use the [publication review](publication-review.md). Upstream attribution sources are recorded in [dependency notices](../third_party/README.md).
 
-Choose a path by what you need to do. The core guides describe **Constellation 1.0.2**. The MCP preview has its own setup and validation record.
+Choose a path by what you need to do. These guides describe **Constellation 1.1.2**. Check the [capabilities chart](../README.md#capabilities-by-version) for the tested workspace and Discovery combinations.
 
 ## Use Constellation
 
@@ -13,7 +13,7 @@ Choose a path by what you need to do. The core guides describe **Constellation 1
 5. [Save a native dashboard](user-guide.md#use-the-result-in-splunk).
 6. [Move artwork and dependencies](assets-and-portability.md).
 
-The [illustrated user guide](user-guide.md) covers the complete workflow. Download its [PDF edition](https://github.com/LeiterConsulting/constellation/releases/download/v1.0.2/constellation-1.0.2-user-guide.pdf) for offline reading.
+The [illustrated user guide](user-guide.md) covers the complete workflow. Download its [PDF edition](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.2/constellation-1.1.2-user-guide.pdf) for offline reading.
 
 [Glossary](glossary.md) explains draft, native copy, scope, token and snapshot.
 
@@ -30,6 +30,7 @@ The [illustrated user guide](user-guide.md) covers the complete workflow. Downlo
 | --- | --- |
 | Install, check permissions and verify first use | [Installation](installation.md) |
 | Connect a provider and understand model limits | [Providers](providers.md) |
+| Configure certificate trust for direct OpenAI | [OpenAI certificate trust](providers.md#openai-certificate-trust) |
 | Enable inference-only shared AITK | [AITK administrator setup](aitk-setup.md) |
 | Back up, update and recover | [Upgrade guide](upgrade-guide.md) |
 | Review data flow and privileged boundaries | [Security](../SECURITY.md) |
