@@ -59,6 +59,8 @@ Actual indexed-data searches, draft storage and native saves retain caller autho
 
 The optional MCP pilot reuses the caller-scoped authoring service. Its authoring mode verifies the configured model and provider origin against administrator settings before inference. It checks the requested page and panel coverage after the standard search and Studio checks and confirms owner-private readback of both saved artifacts. [MCP pilot runbook](integrations/mcp-dashboard-pilot.md)
 
+The pilot Settings handler verifies the signed-in administrator and the app-scoped stanza's access controls before using Splunk's configuration REST endpoint. Settings and the MCP runtime validate the same policy. Saving confirms the REST readback and effective default/local configuration before reporting success.
+
 The optional MCP inspection endpoint uses the same verified caller and bounded source profiler. It returns sample coverage for the selected source without calling a provider or opening the creation ledger. Discovery can display the sample while the user reviews the plan. Create repeats source inspection and validates under the caller's current permissions. [MCP inspection contract](integrations/mcp-dashboard-contract.md#optional-source-inspection)
 
 Splunk Enterprise calls the 1.1.1 registration endpoint during app reload. It uses the forwarded Splunk session and the documented MCP management API to create only missing definitions from the packaged manifest. Existing entries and enablement are kept. The registration endpoint requires MCP administration authority and uses fixed application scope and tool metadata. [MCP registration runbook](integrations/mcp-dashboard-pilot.md#register-the-mcp-tools)

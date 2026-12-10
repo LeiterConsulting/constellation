@@ -16,6 +16,7 @@ rest.RESTException = RESTException
 splunk.rest = rest
 with patch.dict(sys.modules, {'splunk':splunk,'splunk.rest':rest,'splunk.persistconn':types.ModuleType('splunk.persistconn'),'splunk.persistconn.application':application}):
     import constellation_handler as handler
+    import mcp_pilot_settings as pilot_settings
     import aitk_inference_handler as inference_handler
     import openai_private_handler as private_handler
 
@@ -65,6 +66,86 @@ class HandlerBoundaryTests(unittest.TestCase):
         store=handler.CredentialStore('fixture-user','fixture-session')
         with patch.object(handler.splunk.rest,'simpleRequest',side_effect=RESTException(404),create=True):
             self.assertIsNone(store.read())
+
+
+class PilotSettingsHandlerTests(unittest.TestCase):
+    setUp = HandlerBoundaryTests.setUp
+    request = HandlerBoundaryTests.request
+
+    # Exercise the workspace entry point while keeping Splunk REST and the file synthetic.
+    SETTINGS = {
+        'mode': 'authoring', 'allowed_users': 'fixture-user', 'allowed_index': '',
+        'web_base': 'https://splunk.example.test/en-US',
+        'authoring_provider': 'openai', 'authoring_route': 'https://api.openai.com/v1',
+        'authoring_model': 'fixture-model', 'authoring_receipt_limit': '12',
+    }
+
+    def pilot(self, method='GET', fields=None, roles=('admin',), acl_overrides=None, readback=True):
+        persisted = self.SETTINGS.copy()
+        calls = []
+        acl = {'app': 'constellation', 'sharing': 'app', 'owner': 'nobody',
+               'perms': {'read': ['admin', ''], 'write': ['admin']}}
+        acl.update(acl_overrides or {})
+
+        def native(path, method='GET', fields=None, optional=False):
+            calls.append((path, method))
+            if path == '/services/authentication/current-context':
+                return {'entry': [{'content': {'username': 'fixture-user', 'roles': list(roles)}}]}
+            if path == '/services/server/settings':
+                return {'entry': [{'content': {'enableSplunkWebSSL': '0', 'httpport': '8000',
+                                                'pass4SymmKey': 'synthetic-secret'}}]}
+            self.assertEqual(path, pilot_settings.POLICY_PATH)
+            if method == 'POST' and readback:
+                persisted.update(fields)
+            return {'entry': [{'name': 'pilot', 'acl': acl, 'content': persisted.copy()}]}
+
+        with patch.object(handler.SearchService, 'request', side_effect=native), \
+                patch.object(pilot_settings, 'read_fields', side_effect=lambda: persisted.copy()):
+            result = self.request(method=method, path_info='mcp_pilot_settings',
+                                  payload=json.dumps({'settings': fields}) if fields is not None else '')
+        return result, calls, persisted
+
+    def test_pilot_admin_sees_effective_policy_and_only_safe_listener_metadata(self):
+        response, _, _ = self.pilot()
+        self.assertEqual(response['status'], 200)
+        self.assertEqual(response['payload']['settings'], self.SETTINGS)
+        self.assertEqual(response['payload']['web'], {'scheme': 'http', 'port': 8000})
+        self.assertNotIn('synthetic-secret', json.dumps(response))
+
+    def test_pilot_nonadmin_cannot_read_or_save_and_unsafe_acl_blocks_access(self):
+        for method, status in (('GET', 200), ('POST', 403)):
+            with self.subTest(method=method):
+                response, calls, _ = self.pilot(method, self.SETTINGS if method == 'POST' else None, roles=('user',))
+                self.assertEqual(response['status'], status)
+                self.assertEqual(len(calls), 1)
+                if method == 'GET':
+                    self.assertEqual(response['payload'], {'canManage': False})
+        response, calls, _ = self.pilot('POST', self.SETTINGS, acl_overrides={
+            'perms': {'read': ['*'], 'write': ['admin']},
+        })
+        self.assertEqual(response['status'], 503)
+        self.assertNotIn('POST', [method for _, method in calls])
+
+    def test_invalid_pilot_fields_name_the_field_and_do_not_write(self):
+        for field, value in (
+            ('web_base', 'http://splunk.example.test/en-US'), ('mode', 'unrecognized'),
+            ('authoring_route', 'https://api.example.test/v1'), ('authoring_receipt_limit', '33'),
+        ):
+            with self.subTest(field=field):
+                response, calls, persisted = self.pilot('POST', dict(self.SETTINGS, **{field: value}))
+                self.assertEqual(response['status'], 422)
+                self.assertIn(field, response['payload']['fieldErrors'])
+                self.assertNotIn('POST', [method for _, method in calls])
+                self.assertEqual(persisted, self.SETTINGS)
+
+    def test_pilot_save_requires_readback_and_can_turn_off(self):
+        fields = dict(self.SETTINGS, mode='off')
+        response, _, persisted = self.pilot('POST', fields)
+        self.assertEqual(response['status'], 200)
+        self.assertEqual(response['payload']['settings'], fields)
+        self.assertEqual(persisted, fields)
+        response, _, _ = self.pilot('POST', fields, readback=False)
+        self.assertEqual(response['status'], 503)
 
 
 class SharedInferenceHandlerTests(unittest.TestCase):

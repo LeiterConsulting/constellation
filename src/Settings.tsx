@@ -4,6 +4,7 @@ import { providerRequest, secureSettingsOrigin, type ProviderSettings, type Prov
 import ModelReadiness from './ModelReadiness';
 import AitkSetupGuide from './AitkSetupGuide';
 import OpenAITrustSettings from './OpenAITrustSettings';
+import McpPilotSettings from './McpPilotSettings';
 import { Actions, Muted } from './styles';
 
 interface Props { onClose: () => void; onSaved: (settings: ProviderSettings) => void; returnFocus: React.RefObject<HTMLElement | null>; }
@@ -104,6 +105,7 @@ export default function Settings({ onClose, onSaved, returnFocus }: Props) {
         setStatus('OpenAI trust settings saved. Load models or test the configured model.');
       }}/> : null}
       {provider === 'aitk' ? <AitkSetupGuide connection={connection}/> : null}
+      <McpPilotSettings connection={saved} disabled={busy}/>
       {readiness && !busy ? <ModelReadiness report={readiness}/> : null}
     </Modal.Body>
     <Modal.Footer><Button onClick={() => { setApiKey(''); onClose(); }} disabled={busy}>Close</Button></Modal.Footer>

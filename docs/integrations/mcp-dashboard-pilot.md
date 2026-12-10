@@ -1,10 +1,20 @@
 # Constellation MCP pilot
 
-The opt-in MCP pilot in Constellation 1.1.3 adds source inspection, dashboard creation, and receipt recovery to [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) through Splunk MCP Server. Use it on a single Enterprise test search head with backed-up drafts and intended pilot authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for recovery.
+The opt-in MCP pilot in Constellation 1.1.4 adds source inspection, dashboard creation, and receipt recovery to [Splunk Discovery Tool](https://github.com/LeiterConsulting/splunk-discovery-tool) through Splunk MCP Server. Use it on a single Enterprise test search head with backed-up drafts and intended pilot authors. Keep the exact previous installer and follow the [upgrade guide](../upgrade-guide.md) for recovery.
 
 Install Constellation and Splunk MCP Server on the same Enterprise search head. Discovery runs separately and needs a verified MCP profile for the Splunk user who can search the source and own the result. Dashboard authoring is available in [Discovery Tool 3.0.0](https://github.com/LeiterConsulting/splunk-discovery-tool/releases/tag/v3.0.0). The [capabilities chart](../../README.md#capabilities-by-version) records the tested combinations.
 
 The [v1 contract](mcp-dashboard-contract.md) defines the tool names and request envelope. The [Discovery handoff](splunk-discovery-tool-handoff.md) describes how the client uses them. Use an explicitly opted-in Discovery profile for these runs.
+
+## Manage the pilot in Settings
+
+Sign in to Splunk as an administrator and open **Constellation → Settings → MCP dashboard pilot**. Review the saved mode and allowed users. Changes apply when you choose **Save pilot settings**. Status reads the saved policy on its next request.
+
+For authoring, save your model in **AI connection**, then use **Use my current connection** to fill the approved provider, route, and model. For another author, enter the approved values they use. Settings can warn when your own saved connection differs from the policy. The server checks each author’s active connection before inference.
+
+For fixture or authoring mode, use the HTTPS Splunk Web base including the locale and any proxy prefix. Settings warns when Splunk Web’s local listener uses HTTP or the configured address points to loopback. If you use a proxy, enter the HTTPS address that Discovery and its users can reach. Confirm that address from their browser before creating dashboards.
+
+Existing administrator-managed `local/constellation_mcp_pilot.conf` settings appear in the form. Splunk writes the same app-scoped stanza when saving from Settings. Enablement in the MCP Server catalog is a separate step. Set **Mode** to **Off** to disable the pilot at any time.
 
 ## Modes
 
@@ -19,9 +29,9 @@ The fixture accepts one administrator-approved literal index, an optional litera
 
 ## Install and test
 
-1. Verify the package checksum, install or update through Splunk App Management and check **1.1.3 / build 74**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
+1. Verify the package checksum, install or update through Splunk App Management and check **1.1.4 / build 75**. Use verified TLS on the management and Web endpoints. The installer defaults to `off`.
 2. [Register or verify the tools](#register-the-mcp-tools). Check the exact `tools/list` names and input schemas on the author's MCP connection.
-3. Set `mode = probe` in the app's administrator-managed `local/constellation_mcp_pilot.conf` and set `allowed_users` to the comma-separated exact Splunk usernames of the disposable authors. Each author also needs Splunk's `mcp_tool_execute` capability and a client authenticated as that author. Reopen the signed-in client connection. Exercise Create and Status and compare the create digest to SHA-256 of the parsed brief serialized as JSON with sorted keys, compact separators and ASCII escaping. Use quotes, a backslash, a literal dollar sign and Unicode in the synthetic title. Capture the actual MCP envelope and elapsed time in private evidence. [Splunk MCP role configuration](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.0/configure-the-splunk-mcp-server)
+3. In **Settings → MCP dashboard pilot**, set **Mode** to **Probe**, enter the exact Splunk usernames of the disposable authors in **Allowed users**, and save. On earlier builds, set the equivalent values in the app’s administrator-managed local stanza as shown below. Each author also needs Splunk's `mcp_tool_execute` capability and a client authenticated as that author. Reopen the signed-in client connection. Exercise Create and Status and compare the create digest to SHA-256 of the parsed brief serialized as JSON with sorted keys, compact separators and ASCII escaping. Use quotes, a backslash, a literal dollar sign and Unicode in the synthetic title. Capture the actual MCP envelope and elapsed time in private evidence. [Splunk MCP role configuration](https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/1.0/configure-the-splunk-mcp-server)
 4. As the second ordinary author, call both tools while asserting the first author's `expected_user`. Confirm `identity_unavailable` and the absence of artifact links. Repeat with the second author's own expected username and a separate MCP session. Inspect the same forwarded identity using Splunk's current context. An administrator's connection cannot establish this gate.
 5. Enable `mode = fixture` after the identity and mapping checks. Configure `allowed_index` as a disposable search-visible index and `web_base` as the absolute HTTPS Splunk Web base including its locale and any proxy prefix. Example values are below.
 6. Submit the sample brief as a scalar JSON string with a live `request_id`, `expected_user` and `schema_version: "1"`. Confirm both links under the same user's normal Web login. Compare the two private definitions, native rendering and editability. Call status from a new session and repeat the exact create request. Confirm one draft, one Studio view and identical IDs. Change the brief using the same ID and expect `request_conflict`.
@@ -38,7 +48,7 @@ web_base = https://splunk.example.com/splunk/en-US
 
 ## Register the MCP tools
 
-Install Splunk MCP Server first and confirm that its **Tools** page loads. Install or upgrade to Constellation 1.1.3 using Splunk app management. In **Splunk MCP Server → Tools**, search for `constellation` with all statuses selected. Expect the three names below. New entries start disabled. Existing entries keep their definition and enabled state.
+Install Splunk MCP Server first and confirm that its **Tools** page loads. Install or upgrade to Constellation 1.1.4 using Splunk app management. In **Splunk MCP Server → Tools**, search for `constellation` with all statuses selected. Expect the three names below. New entries start disabled. Existing entries keep their definition and enabled state.
 
 If MCP Server was installed later, or the catalog was unavailable during installation, an administrator with `mcp_tool_admin` can retry by sending an empty `POST /services/constellation/mcp/registration` to the trusted Splunk management endpoint. A `complete` receipt confirms that all three names are registered. A `deferred` receipt means the catalog could not be read or a missing entry could not be created. Check MCP Server and KV Store readiness and look for a tool-name conflict before retrying.
 
