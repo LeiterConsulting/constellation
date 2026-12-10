@@ -1,17 +1,13 @@
 """Validate the pilot wire format before any dashboard or ledger changes."""
-from configparser import ConfigParser
 from datetime import datetime, timezone
 import json
-from pathlib import Path
 import re
-from urllib.parse import urlsplit
 
-from mcp_pilot_ledger import DEFAULT_AUTHOR_LIMIT, MAX_AUTHOR_LIMIT
+from mcp_pilot_policy import INDEX_PATTERN, config, web_base
 from provider_service import ProviderError
 from search_context import RANGES
 
 ID_PATTERN = re.compile(r'[0-9]{8}T[0-9]{6}Z-[a-f0-9]{32}')
-INDEX_PATTERN = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}')
 PILOT_PANELS = {
     'Event count': ('splunk.singlevalue', '| stats count AS events', {'value': 'events'}),
     'Event arrivals over time': (
@@ -152,53 +148,3 @@ def parse_brief(raw):
     if count > 6:
         raise invalid()
     return brief
-
-
-def web_base(value):
-    try:
-        url = urlsplit(value)
-        if (url.scheme != 'https' or not url.hostname or url.username or url.password
-                or url.query or url.fragment or url.port == 0 or not re.fullmatch(
-                    r'/(?:[A-Za-z0-9_-]+/)*[a-z]{2}-[A-Z]{2}/?', url.path)
-                or not re.fullmatch(r'[A-Za-z0-9.\-\[\]:]+', url.netloc)):
-            raise ValueError()
-    except ValueError:
-        raise ProviderError('The pilot needs its configured HTTPS Splunk Web base and locale.',
-                            503, 'pilot_configuration') from None
-    return value.rstrip('/')
-
-
-def config(app_root=None):
-    root = Path(app_root) if app_root else Path(__file__).resolve().parent.parent
-    settings = ConfigParser(interpolation=None)
-    try:
-        settings.read([root / folder / 'constellation_mcp_pilot.conf' for folder in ('default', 'local')],
-                      encoding='utf-8')
-        mode = settings.get('pilot', 'mode', fallback='off')
-        users = settings.get('pilot', 'allowed_users', fallback='').split(',')
-        index = settings.get('pilot', 'allowed_index', fallback='')
-        if mode not in ('off', 'probe', 'fixture', 'authoring'):
-            raise ValueError()
-        if mode == 'fixture' and not INDEX_PATTERN.fullmatch(index):
-            raise ValueError()
-        result = {'mode': mode, 'users': {user.strip() for user in users if user.strip()}, 'index': index,
-                  'web_base': web_base(settings.get('pilot', 'web_base', fallback=''))
-                  if mode in ('fixture', 'authoring') else ''}
-        if mode == 'authoring':
-            limit = settings.getint('pilot', 'authoring_receipt_limit', fallback=DEFAULT_AUTHOR_LIMIT)
-            if (not DEFAULT_AUTHOR_LIMIT <= limit <= MAX_AUTHOR_LIMIT
-                    or (limit > DEFAULT_AUTHOR_LIMIT and len(result['users']) != 1)):
-                raise ValueError()
-            result['author_limit'] = limit
-            result['provider_route'] = tuple(
-                settings.get('pilot', key, fallback='').strip()
-                for key in ('authoring_provider', 'authoring_route', 'authoring_model'))
-            provider, route, model = result['provider_route']
-            if provider not in ('openai', 'ollama') or not route or not model:
-                raise ValueError()
-        return result
-    except ProviderError:
-        raise
-    except Exception:
-        raise ProviderError('Ask an administrator to check the pilot configuration.', 503,
-                            'pilot_configuration') from None

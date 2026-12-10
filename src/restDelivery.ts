@@ -17,7 +17,7 @@ export async function recoverRead<T>(safe: boolean, milliseconds: number, signal
 }
 
 export function retryableRead(action: string, body?: Record<string, unknown>): boolean {
-  if (!body) return ['settings', 'openai_tls', 'environment', 'datasets', 'discovery', 'drafts'].includes(action);
+  if (!body) return ['settings', 'openai_tls', 'mcp_pilot_settings', 'environment', 'datasets', 'discovery', 'drafts'].includes(action);
   return ['profile', 'preview'].includes(action)
     || (action === 'dependencies' && ['check','export'].includes(String(body.action)))
     || (action === 'run' && ['poll', 'result'].includes(String(body.action)))

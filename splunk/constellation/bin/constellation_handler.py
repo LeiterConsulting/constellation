@@ -15,6 +15,7 @@ from dashboard_library import DashboardLibrary
 from authoring_progress import AuthoringProgress
 from credential_store import CredentialStore
 from dashboard_dependencies import DashboardDependencies
+from mcp_pilot_settings import PilotSettingsError, administration as pilot_administration
 
 
 def author(service, runtime, body):
@@ -58,6 +59,8 @@ class ConstellationHandler(PersistentServerConnectionApplication):
             service = user_provider(runtime)
             routes = {('GET','settings'): service.settings, ('POST','settings'): lambda: service.save(body),
                       ('POST','models'): service.models, ('POST','test'): service.test,
+                      ('GET','mcp_pilot_settings'): lambda: pilot_administration(runtime),
+                      ('POST','mcp_pilot_settings'): lambda: pilot_administration(runtime, body),
                       ('GET','openai_tls'): lambda: openai_request(runtime, 'tls'),
                       ('POST','openai_tls'): lambda: openai_request(runtime, 'tls', body),
                       ('POST','assist'): lambda: service.assist(body),
@@ -82,6 +85,8 @@ class ConstellationHandler(PersistentServerConnectionApplication):
             payload = {'error': str(error)}
             if error.code:
                 payload['code'] = error.code
+            if isinstance(error, PilotSettingsError):
+                payload['fieldErrors'] = error.field_errors
             if getattr(error, 'validation_error', None):
                 payload['validationError'] = error.validation_error
             if getattr(error, 'recovery', None):

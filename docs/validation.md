@@ -1,6 +1,22 @@
 # Release evidence
 
-The current release is **Constellation 1.1.3 / build 74**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+The current release is **Constellation 1.1.4 / build 75**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+
+## 1.1.4 build 75
+
+Splunk administrators can review and save the MCP dashboard pilot policy in Settings. The default remains Off. The MCP v1 tool definitions and registration JSON are unchanged.
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `36b7fc2c224b0075b26c013cda683860d15f7ab8ebbe62d7754407e311d6f570`. One app root and 564 regular files without macOS metadata or local configuration. |
+| Package comparison | Compared with the development package installed in the labs, only `default/app.conf` changed to identify version 1.1.4 and build 75. The standalone MCP registration JSON matches the previous release. |
+| Offline checks | 713 Python tests, 153 frontend tests, the production build, and the browser-load budget passed. The Studio renderer remained deferred. |
+| Local AppInspect 4.4.0 precert | Zero errors, failures, or future failures, with eight warning checks and one skipped check. |
+| Administrator policy | On a disposable Enterprise 10.4.4 installation, upgrading from 1.1.3 kept the manual local policy. Settings showed the existing values, rejected invalid fields, and saved policy changes. An ordinary user saw no administrative controls and received HTTP 403 on a direct save. Discovery Status reflected the changed mode on its next request. |
+| Discovery Chat authoring | On Enterprise 10.2.1 in Docker with MCP Server 2.2.0 and Discovery Tool 3.0.0, the upgrade preserved the existing policy and its admin-only ACL. Discovery inspected 12 synthetic rows and created a private Studio dashboard and editable draft using the existing OpenAI connection. Both rendered 12 requests and three errors, and the editor restored the conversation. |
+| Receipt link reachability | The 10.2.1 lab's receipt URL used a loopback HTTPS address. The browser could reach that lab's Splunk Web listener over HTTP. Both exact receipt links failed to connect, and the two saved artifacts were opened directly on the existing listener. |
+
+The Discovery creation test used the existing administrator connection. Other author roles, report creation, and HTTPS link reachability were outside the passing scope of this walkthrough. AppInspect ran locally in precert mode.
 
 ## 1.1.3 build 74
 

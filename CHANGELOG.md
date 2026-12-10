@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.4 — December 10, 2026
+
+- Add administrator controls for the MCP dashboard pilot in Constellation Settings. Edit the mode, allowed users, approved provider and model, Splunk Web address, and receipt limit.
+- Load existing local policy and confirm saved changes through Splunk's configuration endpoint. Use the same validation for Settings and the MCP runtime.
+- Add field-level feedback for invalid settings and warnings for connection drift and receipt URLs that may be unreachable. [Release evidence](docs/validation.md#114-build-75)
+
 ## 1.1.3 — December 3, 2026
 
 - Move the production bundle to Vite 8.3.8 and preserve the previous browser compilation targets.

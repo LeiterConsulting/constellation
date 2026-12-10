@@ -32,6 +32,8 @@ Constellation 1.1.2 uses the worker’s existing trust settings by default for d
 
 Constellation 1.1.3 ships a new Vite 8 browser bundle. Refresh existing workspace tabs after the upgrade so they load the new assets. Draft schema 3, portable format 5, and the MCP v1 contract remain compatible. [1.1.3 verification](validation.md#113-build-74)
 
+Constellation 1.1.4 shows your existing MCP pilot policy in **Settings → MCP dashboard pilot** for Splunk administrators. Compare the saved mode, users, approved connection, Web address, and receipt limit after updating. Check the enabled MCP tools and open both links from a new receipt using the author's Splunk Web session. [1.1.4 verification](validation.md#114-build-75)
+
 The 1.1.0 release record identifies the exact final-package upgrade test. The preceding preview.2 upgrade also preserved MCP entries, pilot settings, receipts, and private artifacts. Chat and Report both created dashboards on that build. [Upgrade evidence](validation.md#110-build-71) · [Preview.2 walkthrough](validation.md#published-package-upgrade--november-23-2026)
 
 As an intended ordinary author:

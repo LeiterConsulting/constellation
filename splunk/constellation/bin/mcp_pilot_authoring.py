@@ -2,15 +2,14 @@
 from agent_service import AgentService
 from dashboard_library import snapshot
 from draft_service import validate_snapshot
+from mcp_pilot_policy import provider_selection
 from provider_service import ProviderError, user_provider
 from search_service import read_only_query
 from studio_contract import apply_changes
 
 
 def require_provider(saved, approved):
-    provider = saved['provider']
-    route = 'https://api.openai.com/v1' if provider == 'openai' else saved.get('base_url', '').rstrip('/')
-    if (provider, route, saved.get('model')) != approved:
+    if provider_selection(saved['provider'], saved.get('base_url', ''), saved.get('model')) != approved:
         raise ProviderError('Select the administrator-approved authoring connection in Constellation Settings.',
                             409, 'authoring_settings')
 
