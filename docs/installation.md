@@ -1,8 +1,8 @@
 # Install Constellation
 
-This guide is for Splunk administrators installing **1.1.4**. Authors can start with the [user guide](user-guide.md) once installation and provider access are ready.
+This guide is for Splunk administrators installing **1.1.5**. Authors can start with the [user guide](user-guide.md) once installation and provider access are ready.
 
-For the optional Discovery integration, install Splunk MCP Server before Constellation 1.1.4. Open **Splunk MCP Server → Tools** after installation and check for the three Constellation entries. Follow the [MCP pilot runbook](integrations/mcp-dashboard-pilot.md) to enable the desired tools and approve an authoring provider.
+For the optional Discovery integration, install Splunk MCP Server before Constellation 1.1.5. Open **Splunk MCP Server → Tools** after installation and check for the three Constellation entries. Follow the [MCP pilot runbook](integrations/mcp-dashboard-pilot.md) to enable the desired tools and approve an authoring provider.
 
 ## Check the deployment
 
@@ -19,13 +19,13 @@ Node/npm and a separate Python installation are **not required to install the re
 
 ## Download and verify
 
-Get the app, **LICENSE**, **third-party-notices ZIP** and **SHA256SUMS** from [release v1.1.4](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.4). Install the app archive inside the documentation ZIP, or download the standalone tar.gz.
+Get the app, **LICENSE**, **third-party-notices ZIP** and **SHA256SUMS** from [release v1.1.5](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.5). Install the app archive inside the documentation ZIP, or download the standalone tar.gz.
 
 ~~~sh
-shasum -a 256 constellation-1.1.4.tar.gz
+shasum -a 256 constellation-1.1.5.tar.gz
 ~~~
 
-Compare the digest with its line in SHA256SUMS or in the [build 75 evidence](validation.md#114-build-75).
+Compare the digest with its line in SHA256SUMS or in the [build 76 evidence](validation.md#115-build-76).
 
 First-party code and documentation use the [MIT License](../LICENSE). The app embeds it and the collected [dependency notices](../third_party/README.md). Both are also supplied beside the installer and inside the handoff bundle; keep them with redistributed copies.
 

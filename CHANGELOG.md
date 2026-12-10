@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5 — December 10, 2026
+
+- Update the bundled HTML sanitizer to DOMPurify 3.5.1. [Security advisory](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)
+- Verify the packaged dashboard preview, Discovery creation and receipt recovery, and both HTTPS links on a disposable Splunk Enterprise installation. [Release evidence](docs/validation.md#115-build-76)
+
 ## 1.1.4 — December 10, 2026
 
 - Add administrator controls for the MCP dashboard pilot in Constellation Settings. Edit the mode, allowed users, approved provider and model, Splunk Web address, and receipt limit.

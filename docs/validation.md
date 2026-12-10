@@ -1,6 +1,21 @@
 # Release evidence
 
-The current release is **Constellation 1.1.4 / build 75**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+The current release is **Constellation 1.1.5 / build 76**. The workspace support profile and the opt-in MCP pilot have separate evidence. Earlier records preserve the original runtime, observed failures, and upgrade and rollback evidence. Private hosts, keys, indexed rows, user files, and lab screenshots remain outside Git.
+
+## 1.1.5 build 76
+
+The packaged browser bundle uses DOMPurify 3.5.1. The production dependency audit reported zero known vulnerabilities at release time. [DOMPurify advisory](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)
+
+| Check | Recorded result |
+| --- | --- |
+| Installer | SHA-256 `68cd81d2466315007cb5ef80c0d39b5cb07ab19f7225d5afc49b00157096ef5e`. One app root and 564 regular files with no macOS metadata, extended tar headers, or local configuration. |
+| Package comparison | Compared with the live-tested candidate (SHA-256 `5dcaaa812c645f5eedb35de34f81b8fb7a7bba53e10a12a741af52be979b9a5c`), only `default/app.conf` changed to identify version 1.1.5 and build 76. The MCP registration JSON matches 1.1.4. |
+| Offline checks | 713 Python tests, 153 frontend tests, the production build, and the browser-load budget passed. The Studio renderer remained deferred. |
+| Local AppInspect 4.4.0 precert | Zero errors, failures, or future failures, with eight warning checks and one skipped check. |
+| Installed preview | The candidate upgraded 1.1.4 on disposable Splunk Enterprise 10.4.4. Seven installed browser assets matched the archive, including DOMPurify. Chromium rendered both sample pages, switched themes, and floated and docked the conversation. |
+| Discovery creation | The Discovery Tool 3.0.0 API used a reviewed synthetic SPL plan, Splunk MCP Server 2.0.0, and live Ollama inference. Inspect returned 12 complete rows. Create saved a private Studio dashboard and draft, and Status returned the same receipt. Both original HTTPS URLs opened and rendered 12 requests and 3 errors. The editor restored the conversation. |
+
+The Discovery API test used an isolated administrator connection and reviewed plan. The browser checks exercised the installed preview and both receipt destinations. AppInspect ran locally in precert mode.
 
 ## 1.1.4 build 75
 
