@@ -2,9 +2,9 @@
 
 Create and edit **Splunk Dashboard Studio** dashboards through a conversation beside a live canvas. Choose data your Splunk account can search, refine a selected chart or input, and save a normal native Studio dashboard.
 
-**Version 1.1.4** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.4) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#114-build-75)
+**Version 1.1.5** · [Download](https://github.com/LeiterConsulting/constellation/releases/tag/v1.1.5) · [User guide](docs/user-guide.md) · [Capabilities chart](#capabilities-by-version) · [Release evidence](docs/validation.md#115-build-76)
 
-Version 1.1.4 lets Splunk administrators manage the MCP dashboard pilot in Constellation Settings. Review who can create dashboards, approve the provider and model, and check the Splunk Web address used in Discovery receipts. [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
+Version 1.1.5 updates the bundled HTML sanitizer to DOMPurify 3.5.1. The release checks covered the installed dashboard preview and Discovery creation, including opening both receipt links over HTTPS. [Security advisory](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) · [MCP setup](docs/integrations/mcp-dashboard-pilot.md) · [Documentation](docs/README.md)
 
 ## Start here
 
@@ -47,14 +47,14 @@ A Splunk administrator opens **Settings → MCP dashboard pilot** to select the 
 
 | File | Purpose |
 | --- | --- |
-| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4.tar.gz) | Install or update through Splunk app management. |
-| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
-| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
-| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4-user-guide.md) | Standalone guide text. The bundle includes its local images. |
-| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4-user-guide.pdf) | Illustrated guide for reading or printing. |
-| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/LICENSE) | First-party license accompanying the app and documentation. |
-| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/constellation-1.1.4-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
-| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.4/SHA256SUMS) | Verify every release download. |
+| [Installable app](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5.tar.gz) | Install or update through Splunk app management. |
+| [App and documentation bundle](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5-handoff.zip) | The app, MCP registration file, illustrated guide, and administrator documentation. |
+| [MCP registration JSON](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5-mcp-registration.json) | Register missing tools manually for the optional MCP pilot. |
+| [User guide · Markdown](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5-user-guide.md) | Standalone guide text. The bundle includes its local images. |
+| [User guide · PDF](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5-user-guide.pdf) | Illustrated guide for reading or printing. |
+| [MIT license](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/LICENSE) | First-party license accompanying the app and documentation. |
+| [Dependency notices](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/constellation-1.1.5-third-party-notices.zip) | Upstream notices, also embedded in the app and included in the handoff. |
+| [SHA256SUMS](https://github.com/LeiterConsulting/constellation/releases/download/v1.1.5/SHA256SUMS) | Verify every release download. |
 
 ## Capabilities by version
 
@@ -62,6 +62,7 @@ The workspace runs on a single Linux Splunk Enterprise search head. Use the char
 
 | Constellation | Splunk Enterprise | Splunk MCP Server | Splunk Discovery Tool | Workflow and evidence |
 | --- | --- | --- | --- | --- |
+| **1.1.5** packaged preview and Discovery API | **10.4.4** (Docker) | **2.0.0** | **3.0.0** | The candidate rendered both sample pages. Discovery inspected synthetic SPL and created a private Studio dashboard and draft using Ollama. Status recovered the receipt, and both HTTPS links opened. [Release evidence](docs/validation.md#115-build-76) |
 | **1.1.4** Discovery Chat pilot | **10.2.1** (Docker) | **2.2.0** | **3.0.0** | The release candidate preserved the pilot policy during upgrade. Discovery inspected a synthetic SPL source and created a private Studio dashboard and matching editable draft using OpenAI. Both artifacts rendered. The lab's HTTPS receipt URLs were unreachable. [Pilot evidence](docs/validation.md#114-build-75) |
 | **1.1.x** workspace | **10.2.8** (Studio 1.23.12) or **10.4.4** (Studio 1.26.6) | Not required | Not required | Create and edit dashboards, preview searches, reopen drafts, and save native Studio copies with OpenAI, Ollama, or approved AITK. The cited workspace qualification used 1.0.2. [Workspace evidence](docs/validation.md#102--october-30-2026) |
 | **1.1.3** packaged workspace | **10.4.4** (Docker) | Not required | Not required | Install through Splunk, open Settings and the sample dashboard, switch pages and themes, and dock and undock the conversation. [Browser evidence](docs/validation.md#113-build-74) |

@@ -34,6 +34,8 @@ Constellation 1.1.3 ships a new Vite 8 browser bundle. Refresh existing workspac
 
 Constellation 1.1.4 shows your existing MCP pilot policy in **Settings → MCP dashboard pilot** for Splunk administrators. Compare the saved mode, users, approved connection, Web address, and receipt limit after updating. Check the enabled MCP tools and open both links from a new receipt using the author's Splunk Web session. [1.1.4 verification](validation.md#114-build-75)
 
+Constellation 1.1.5 updates the bundled HTML sanitizer. Refresh open workspace tabs after upgrading. Open a dashboard with more than one page and switch pages to confirm that the updated preview loads. [1.1.5 verification](validation.md#115-build-76)
+
 The 1.1.0 release record identifies the exact final-package upgrade test. The preceding preview.2 upgrade also preserved MCP entries, pilot settings, receipts, and private artifacts. Chat and Report both created dashboards on that build. [Upgrade evidence](validation.md#110-build-71) · [Preview.2 walkthrough](validation.md#published-package-upgrade--november-23-2026)
 
 As an intended ordinary author:

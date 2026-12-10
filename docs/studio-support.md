@@ -1,6 +1,6 @@
 # Supported features and limits
 
-This is the Constellation workspace support contract. It separates app behavior, bounded preview execution and native Studio output. See the [current release evidence](validation.md#113-build-74) for the package and [registration qualification](validation.md#111-build-72) for the MCP pilot.
+This is the Constellation workspace support contract. It separates app behavior, bounded preview execution and native Studio output. See the [current release evidence](validation.md#115-build-76) for the package and [registration qualification](validation.md#111-build-72) for the MCP pilot.
 
 ## Qualified deployment
 

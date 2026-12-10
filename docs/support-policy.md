@@ -2,7 +2,7 @@
 
 The workspace release profile is Splunk Enterprise on a single Linux search head, with native Dashboard Studio output and OpenAI, Ollama or administrator-approved AITK inference. Earlier workspace qualification covered Enterprise 10.2.8 / Studio 1.23.12 and Enterprise 10.4.4 / Studio 1.26.6. Version-specific authoring remains gated by the installed environment. A provider connection test is separate from dashboard-task qualification. Unknown model capacities and file modalities remain guarded.
 
-Constellation 1.1.4 includes an opt-in MCP pilot managed by Splunk administrators in Settings. The pilot defaults to Off. The version chart records the combinations used to verify registration, policy management, and Discovery creation. [Capabilities chart](../README.md#capabilities-by-version) · [Setup](integrations/mcp-dashboard-pilot.md)
+Constellation 1.1.5 includes an opt-in MCP pilot managed by Splunk administrators in Settings. The pilot defaults to Off. The version chart records the combinations used to verify registration, policy management, and Discovery creation. [Capabilities chart](../README.md#capabilities-by-version) · [Setup](integrations/mcp-dashboard-pilot.md)
 
 The app supports its documented guarded search, editing, draft and transfer workflows. A saved dashboard is a normal native Studio definition under ordinary Splunk permissions. Bounded previews rerun supported read-only searches as the current user; they are not scheduled report caches or report-owner execution. Complete Studio parity is an ongoing feature target, not a claim attached to 1.0.
 
