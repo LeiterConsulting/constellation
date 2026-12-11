@@ -37,7 +37,7 @@
     "@types/styled-components": "5.1.36",
     "@xmldom/xmldom": "0.8.15",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
+    "vite": "8.4.2",
     "vitest": "5.1.1"
   },
   "description": "A conversational canvas for Splunk Dashboard Studio dashboards.",
